@@ -36,12 +36,74 @@ def _observations():
     return store.recent(hours=72)
 
 
+def _pred_table():
+    """The issued-forecast table, or None when it is not configured."""
+    name = os.environ.get("PRED_TABLE")
+    if not name:
+        return None
+    try:
+        import boto3
+
+        return boto3.resource("dynamodb", region_name=os.environ.get("AWS_REGION")).Table(name)
+    except Exception:  # noqa: BLE001 - a missing table must not take the API down
+        return None
+
+
+def _store_prediction(forecast: dict) -> bool:
+    """Record the issue so a later page view reads the same number."""
+    table = _pred_table()
+    if table is None:
+        return False
+    try:
+        table.put_item(Item={
+            "station": forecast["station"]["icao"],
+            "target_date": forecast["target"]["date"],
+            "issued_at": forecast["issue"]["ts"],
+            "prob_fog": str(round(forecast["morning"]["prob_fog"], 4)),
+            "prob_lvp": str(round(forecast["morning"]["prob_lvp"], 4))
+            if forecast["morning"].get("prob_lvp") is not None else "none",
+            "band": forecast["morning"]["band"],
+            "lead_hours": str(forecast["issue"]["lead_hours_to_window"]),
+            "health": forecast["health"]["state"],
+            "window": forecast["target"]["window"],
+        })
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _published(forecast: dict):
+    """If an issue is already stored for this target, prefer it over recomputing."""
+    table = _pred_table()
+    if table is None:
+        return None
+    try:
+        res = table.get_item(Key={"station": forecast["station"]["icao"],
+                                  "target_date": forecast["target"]["date"]})
+        item = res.get("Item")
+        if not item:
+            return None
+        return {
+            "prob_fog": float(item["prob_fog"]),
+            "issued_at": item.get("issued_at"),
+            "band": item.get("band"),
+        }
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _forecast():
     obs = _observations()
     if not obs:
         raise RuntimeError("no observations in the table yet: run the ingest function")
     clim = load_climatology(os.path.join(ROOT, "data", "climatology.json"))
-    return build_forecast(obs, _model(), ist_now(), clim, source="aws")
+    forecast = build_forecast(obs, _model(), ist_now(), clim, source="aws")
+    published = _published(forecast)
+    if published:
+        forecast["morning"]["prob_fog"] = round(published["prob_fog"], 3)
+        forecast["morning"]["published"] = published
+        forecast["source"] = "aws (published issue)"
+    return forecast
 
 
 def _json(status: int, payload: dict) -> dict:
@@ -78,7 +140,9 @@ def handler(event, context):  # noqa: ARG001
     if route == "/api/health":
         return _json(200, {"ok": True, "time": dt.datetime.now(dt.timezone.utc).isoformat()})
 
-    # EventBridge: the scheduled evening issue.
+    # EventBridge: the scheduled evening issue. This is the write that makes the
+    # 16:00 number the one everybody sees later.
     forecast = _forecast()
+    stored = _store_prediction(forecast)
     return {"issued": forecast["issue"]["ts"], "target": forecast["target"]["date"],
-            "prob_fog": forecast["morning"]["prob_fog"]}
+            "prob_fog": forecast["morning"]["prob_fog"], "stored": stored}
