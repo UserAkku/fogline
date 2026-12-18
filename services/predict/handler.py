@@ -122,8 +122,15 @@ def _route(event: dict) -> str | None:
     difference between answering the request and falling through to the
     scheduled branch.
     """
-    http = (event.get("requestContext") or {}).get("http") or {}
-    return http.get("path") or event.get("rawPath") or event.get("path")
+    ctx = event.get("requestContext") or {}
+    http = ctx.get("http") or {}
+    route = http.get("path") or event.get("rawPath") or event.get("path")
+    # Payload 1.0 puts the stage in the path ("/prod/api/health"); the routes
+    # below are written without it, so drop it before matching.
+    stage = ctx.get("stage")
+    if route and stage and route.startswith("/" + stage + "/"):
+        route = route[len(stage) + 1:]
+    return route
 
 
 def handler(event, context):  # noqa: ARG001

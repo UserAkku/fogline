@@ -199,6 +199,25 @@ function renderChart(data) {
     svg.appendChild(rl);
   }
 
+  // the worst single hour, so the headline and the curve cannot read as a contradiction
+  const inWindow = curve.filter((c) => c.ts.slice(0, 10) === f.target.date
+    && Number(c.ts.slice(11, 13)) >= 4 && Number(c.ts.slice(11, 13)) < 10);
+  if (inWindow.length) {
+    const peak = inWindow.reduce((a, b) => (b.prob > a.prob ? b : a));
+    const px = x(curve.indexOf(peak));
+    const py = y(peak.prob);
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py);
+    dot.setAttribute("r", 3.4); dot.setAttribute("fill", "#EDF0F1");
+    svg.appendChild(dot);
+    const tag = document.createElementNS(ns, "text");
+    tag.setAttribute("x", px); tag.setAttribute("y", py + 20);
+    tag.setAttribute("text-anchor", "middle");
+    tag.setAttribute("class", "obs");
+    tag.textContent = `worst hour ${peak.hour} · ${Math.round(peak.prob * 100)}%`;
+    svg.appendChild(tag);
+  }
+
   // x labels every third hour, plus what the airport actually reported
   curve.forEach((c, i) => {
     if (i % 3 !== 0 && i !== curve.length - 1) return;

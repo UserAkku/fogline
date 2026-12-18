@@ -92,8 +92,8 @@ def caption(page, text, hold=0.0):
         page.wait_for_timeout(int(hold * 1000))
 
 
-def build(page, url, limit=None):
-    """The shot list from DEMO.md, in order."""
+def build(page, url, api_url=None, limit=None):
+    """The shot list from DEMO.md, in order, with the narration as captions."""
     t0 = time.time()
 
     def left():
@@ -107,64 +107,86 @@ def build(page, url, limit=None):
     page.goto(url, wait_until="domcontentloaded")
     page.wait_for_selector("#prob-num", timeout=30000)
     page.evaluate(CURSOR_JS)
-    wait(2.0)
+    wait(2.5)
 
-    # 1. the dilemma
-    caption(page, "Same route. Same price. One of these mornings gets eaten by fog.", 3.0)
+    # 0:00 the dilemma, with the replay disclosed for the whole shot
+    caption(page, "Replay: the issue of 17 December, for the morning of 18 December.", 3.0)
     to(page, "#decision", -140, 1100)
-    wait(0.8)
+    wait(0.5)
     point(page, "#compare .compare__row:nth-child(2)")
-    caption(page, "06:00 — or 14:00? Which one do you book?", 2.6)
+    caption(page, "Same route. Same price. One of these mornings gets eaten by fog.", 3.5)
 
-    # 2. the recommendation
+    # 0:15 the recommendation
     point(page, "#compare-call")
-    caption(page, "Fogline says the afternoon — twelve to eighteen hours before the airport knows.", 3.2)
+    caption(page, "06:00 or 14:00? Fogline says the afternoon — twelve hours before the airport knows.", 4.0)
 
-    # 3. the decision card
+    # 0:25 the decision card
     to(page, "#decision", -60, 900)
     point(page, "#prob-num", 40, 0)
-    caption(page, "One probability, for the 04:00–10:00 departure window at IGI.", 3.0)
+    caption(page, "One probability, for the 04:00–10:00 departure window at IGI.", 4.0)
     point(page, "#fact-issue")
-    caption(page, "Issued at 16:00 the day before, and stamped with its lead time.", 2.8)
+    caption(page, "Issued at 16:00 the day before, stamped with its lead time.", 4.0)
+    point(page, "#fact-now")
+    caption(page, "And what the airport is reporting right now.", 3.5)
 
-    # 4. the curve
-    to(page, "#curve-panel", -80, 1100)
+    # 0:45 the curve
+    to(page, "#curve-panel", -80, 1200)
     point(page, ".chart svg")
-    caption(page, "Hour by hour, so you can see when it closes in and when it lifts.", 3.2)
+    caption(page, "Hour by hour, so you can see when it closes in and when it lifts.", 5.0)
     point(page, ".chart .obs")
-    caption(page, "The grey numbers are what the airport actually reported at those hours.", 3.0)
+    caption(page, "The grey numbers are what VIDP actually reported at those hours.", 5.0)
+    point(page, ".chart .axis")
+    caption(page, "The dotted line is the window number: fog at any point, not at one hour.", 5.0)
 
-    # 5. departures
+    # 1:05 departures
     to(page, ".panel:nth-of-type(3)", -80, 1000)
     point(page, "#departures .row:nth-child(2)")
-    caption(page, "Where the model reaches, it answers. Where it doesn't, three Decembers of archive do.", 3.2)
+    caption(page, "Where the model reaches, it answers. Where it doesn't, three Decembers of archive do.", 5.0)
+    point(page, "#departures .row:nth-child(4)")
+    caption(page, "14:00 sits outside the fog window entirely: six percent, from the archive.", 4.0)
 
-    # 6. backtest, both seasons
-    to(page, "#seasons", -100, 1100)
+    # 1:25 the backtest, both seasons
+    to(page, "#seasons", -100, 1200)
     point(page, "#seasons .season:nth-child(1) .season__num")
-    caption(page, "Held out: December 2025, a season the model never saw. Brier 0.125.", 3.0)
+    caption(page, "Held out: December 2025, a season the model never saw. Brier 0.112.", 5.0)
     point(page, "#seasons .season:nth-child(2) .season__num")
-    caption(page, "And this season, misses included: 0.249. It caught all seven fogged mornings.", 3.4)
-    to(page, "#severity", -160, 900)
+    caption(page, "And this season, misses included: 0.242. It caught all seven fogged mornings.", 5.5)
+    to(page, "#severity", -160, 1000)
     point(page, "#severity .sev:nth-child(1)")
-    caption(page, "Every morning below 200 metres was flagged. The false alarms are printed too.", 3.2)
+    caption(page, "Every morning below 200 metres was flagged. The false alarms are printed too.", 5.0)
+    point(page, "#reliability")
+    caption(page, "Predicted against observed, bin by bin. The middle bins over-forecast, and it says so.", 5.0)
 
-    # 7. why
-    to(page, ".panel:nth-of-type(6)", -80, 900)
+    # 2:05 why
+    to(page, ".panel:nth-of-type(6)", -80, 1000)
     point(page, "#why li:nth-child(1)")
-    caption(page, "It is a calibrated logistic regression, so every probability decomposes.", 3.0)
+    caption(page, "It is a calibrated logistic regression, so every probability decomposes.", 4.5)
     point(page, "#why li:nth-child(2)")
-    caption(page, "Moistening rate, night length, wind, dewpoint — no black box.", 2.8)
+    caption(page, "Moistening rate, night length, wind, dewpoint — no black box, no invented confidence.", 4.5)
 
-    # 8. the API, in the browser
-    page.evaluate("window.__fgCaption('')")
-    return t0
+    # 2:20 AWS, live
+    if api_url:
+        page.goto(api_url, wait_until="domcontentloaded")
+        page.evaluate(CURSOR_JS)
+        caption(page, "The deployed API: API Gateway, the predict Lambda, reading what the hourly ingest wrote to DynamoDB.", 6.0)
+        page.evaluate("window.scrollBy(0, 260)")
+        caption(page, "Same code, same model artifact, running in ap-south-1.", 4.0)
+
+    # 2:35 close
+    page.goto(url, wait_until="domcontentloaded")
+    page.wait_for_selector("#prob-num", timeout=30000)
+    page.evaluate(CURSOR_JS)
+    page.evaluate("window.scrollTo(0, 0)")
+    caption(page, "Fogline doesn't change the weather. It changes which flight you book.", 6.0)
+    caption(page, "github.com/UserAkku/fogline — the backtest, the model and every number on this page are public.", 5.0)
+    caption(page, "")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
     ap.add_argument("--out", default="/downloads/fogline-demo.webm")
+    ap.add_argument("--api-url", default=None, help="deployed API URL for the AWS beat")
     ap.add_argument("--seconds", type=float, default=None, help="stop after N seconds (dry runs)")
     args = ap.parse_args()
 
@@ -180,7 +202,7 @@ def main() -> None:
                                   record_video_size={"width": 1600, "height": 900})
         page = ctx.new_page()
         page.on("console", lambda m: None)
-        build(page, args.url, args.seconds)
+        build(page, args.url, args.api_url, args.seconds)
         page.evaluate("window.__fgCaption('')")
         page.wait_for_timeout(600)
         video = page.video

@@ -59,6 +59,13 @@ class PredictHandlerTests(unittest.TestCase):
         self.assertEqual(res["statusCode"], 200)
         self.assertIn("forecast", __import__("json").loads(res["body"]))
 
+    def test_stage_prefixed_path_is_routed(self):
+        """Payload 1.0 with a named stage sends "/prod/api/health"."""
+        res = self.mod.handler({"path": "/prod/api/health", "httpMethod": "GET",
+                                "requestContext": {"stage": "prod"}}, None)
+        self.assertEqual(res["statusCode"], 200)
+        self.assertIn("ok", __import__("json").loads(res["body"]))
+
     def test_unknown_route_is_404_not_a_forecast(self):
         res = self.mod.handler({"path": "/nope", "httpMethod": "GET"}, None)
         self.assertEqual(res["statusCode"], 404)

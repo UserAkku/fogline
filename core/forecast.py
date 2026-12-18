@@ -288,6 +288,9 @@ def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None
             "prob_fog": round(morning_prob, 3),
             "prob_window_model": round(model_prob, 3),
             "method": headline_method,
+            "peak_hour": max((c["prob"] for c in curve
+                              if c["ts"][:10] == target.isoformat()
+                              and WINDOW[0] <= int(c["ts"][11:13]) < WINDOW[1]), default=None),
             "prob_lvp": round(lvp_prob, 3) if lvp_prob is not None else None,
             "band": _band(morning_prob),
             "verdict": _verdict(morning_prob),

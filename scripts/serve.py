@@ -57,14 +57,46 @@ def _feed_down_observations(shift_minutes: int):
     return obs, f"cached (feed down, shifted {shift_minutes} min for the demo)"
 
 
+def _now():
+    """Pinned clock for demo replays: FOGLINE_DEMO_AT=2026-12-18T07:00:00.
+
+    Replaying a real past issue is not the same as inventing one: the same code
+    runs on the same archived observations, and the recording says so on screen.
+    """
+    import datetime as _dt
+
+    from core.metar import IST
+
+    pinned = os.environ.get("FOGLINE_DEMO_AT")
+    if not pinned:
+        return ist_now()
+    return _dt.datetime.fromisoformat(pinned).replace(tzinfo=IST)
+
+
 def forecast_payload() -> dict:
     bundle = load_bundle(os.path.join(ROOT, "data", "model"))
     clim = load_climatology(os.path.join(ROOT, "data", "climatology.json"))
-    if os.environ.get("FOGLINE_FEED_DOWN"):
+    if os.environ.get("FOGLINE_DEMO_AT"):
+        # A replay needs deeper history than the live feed keeps (AWC serves ~36 h).
+        from core.ingest import fetch_iem
+
+        obs = fetch_iem(days=7)
+        source = "IEM archive (replay)"
+        # Judge the replay as of its own last report, not against today's clock.
+        if obs:
+            import datetime as _dt
+
+            from core.metar import IST as _IST
+
+            latest = obs[-1].ist()
+            # Present the page as of the last report the archive holds.
+            now_override = latest + _dt.timedelta(minutes=1)
+    elif os.environ.get("FOGLINE_FEED_DOWN"):
         obs, source = _feed_down_observations(int(os.environ.get("FOGLINE_DEMO_SHIFT_MINUTES", "0")))
     else:
         obs, source = fetch_live(cache_path=os.path.join(ROOT, "data", "live", "latest.json"))
-    forecast = build_forecast(obs, bundle, ist_now(), clim, source)
+    now = locals().get("now_override") or _now()
+    forecast = build_forecast(obs, bundle, now, clim, source)
     backtest = json.load(open(os.path.join(ROOT, "reports", "backtest.json"), encoding="utf-8"))
     outlook = []
     try:
