@@ -234,6 +234,11 @@ function renderDepartures(data) {
 function renderOutlook(data) {
   const host = $("#outlook");
   host.innerHTML = "";
+  if (!data.outlook || !data.outlook.length) {
+    host.appendChild(el("p", "fine", "Outlook unavailable: the forecast feed did not answer."));
+    $("#outlook-note").textContent = "";
+    return;
+  }
   (data.outlook || []).forEach((d) => {
     const cell = el("div", "day is-" + band(d.prob_fog));
     const parts = d.label.split(" ");
@@ -241,17 +246,27 @@ function renderOutlook(data) {
     cell.appendChild(el("span", "day__date", parts[1] + " " + parts[2]));
     const word = d.prob_fog >= 0.7 ? "high" : d.prob_fog >= 0.45 ? "elevated" : d.prob_fog >= 0.2 ? "low" : "minimal";
     cell.appendChild(el("span", "day__word", word));
-    cell.appendChild(el("span", "day__val", "≈" + Math.round(d.prob_fog * 20) * 5 + "%"));
     host.appendChild(cell);
   });
   const o = data.outlook_backtest;
-  $("#outlook-note").textContent = o
-    ? `Outlook model, tested on December 2025 archived forecasts: caught ${o.at_threshold.tp} of ${o.at_threshold.tp + o.at_threshold.fn} fogged mornings, ${o.at_threshold.fp} false alarms, AUC ${o.auc}, Brier ${o.brier} against ${o.test.base_rate} base rate.`
-    : "Outlook model not yet validated.";
+  const m = o && (o.model || o);
+  if (!m || !m.at_threshold) {
+    $("#outlook-note").textContent = "Outlook bands are not shown without a validation behind them.";
+    return;
+  }
+  const at = m.at_threshold;
+  $("#outlook-note").textContent =
+    `Bands, not percentages: on December 2025 archived forecasts the high band was right on ${at.tp} of ${at.tp + at.fn} fogged mornings, ` +
+    `with ${at.fp} false alarms (AUC ${m.auc}, Brier ${m.brier}; the season's base rate was ${o.base_rate}). ` +
+    `Delhi fogs in on most December mornings, so a week of high is a real reading, not a stuck gauge.`;
 }
 
 function renderBacktest(data) {
-  const b = data.backtest.heads.fog_1000m;
+  const b = data.backtest && data.backtest.heads && data.backtest.heads.fog_1000m;
+  if (!b) {
+    $("#backtest-table").appendChild(el("p", "fine", "Backtest file missing from the API payload."));
+    return;
+  }
   const host = $("#backtest-table");
   host.innerHTML = "";
   const head = el("div", "row row--head row--backtest");
@@ -316,7 +331,12 @@ function renderBacktest(data) {
 function renderWhy(data) {
   const host = $("#why");
   host.innerHTML = "";
-  data.forecast.why.forEach((w) => {
+  const rows = (data.forecast && data.forecast.why) || [];
+  if (!rows.length) {
+    host.appendChild(el("li", null, "No factor breakdown for this issue."));
+    return;
+  }
+  rows.forEach((w) => {
     const li = el("li");
     li.appendChild(el("span", "w-label", w.label));
     li.appendChild(el("span", "w-value", w.value));
@@ -327,18 +347,34 @@ function renderWhy(data) {
   });
 }
 
-(async function init() {
+function guard(name, fn) {
   try {
-    const data = await load();
-    renderDecision(data);
-    renderChart(data);
-    renderDepartures(data);
-    renderOutlook(data);
-    renderBacktest(data);
-    renderWhy(data);
-    $("#foot-src").textContent = `issued ${data.forecast.issue.label} · source ${data.forecast.source}`;
+    fn();
   } catch (err) {
-    $("#verdict").textContent = "Forecast unavailable. The API did not answer: " + err.message;
-    $("#prob-num").textContent = "—";
+    // A broken panel must not take the page down with it, and an exception
+    // string is never something a traveller should read.
+    console.error("fogline: " + name + " failed", err);
   }
+}
+
+(async function init() {
+  let data;
+  try {
+    data = await load();
+  } catch (err) {
+    console.error("fogline: forecast request failed", err);
+    $("#prob-num").textContent = "—";
+    $("#verdict").textContent = "No forecast available right now. The last issued forecast is still on the backtest panel below.";
+    $("#target-label").textContent = "forecast unavailable";
+    return;
+  }
+  guard("decision", () => renderDecision(data));
+  guard("chart", () => renderChart(data));
+  guard("departures", () => renderDepartures(data));
+  guard("outlook", () => renderOutlook(data));
+  guard("backtest", () => renderBacktest(data));
+  guard("why", () => renderWhy(data));
+  guard("footer", () => {
+    $("#foot-src").textContent = `issued ${data.forecast.issue.label} · source ${data.forecast.source}`;
+  });
 })();

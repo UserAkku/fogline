@@ -95,7 +95,9 @@ def build_outlook(bundle: dict, days: int = 7, now: dt.datetime | None = None) -
             continue
         head = bundle["heads"].get("outlook_1000m") or bundle["heads"]["fog_1000m"]
         p = head.predict_proba(feats)
-        pl = bundle["heads"]["lvp_550m"].predict_proba(feats) if "lvp_550m" in bundle["heads"] else None
+        # No LVP head here: it was trained on METAR features, so running it on
+        # forecast inputs would be a number without a validation behind it.
+        pl = None
         rows.append({
             "date": day.isoformat(),
             "label": day.strftime("%a %d %b"),
