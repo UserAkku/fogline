@@ -87,14 +87,23 @@ def point(page, selector, dx=0, dy=0):
 
 
 CAPTIONS: list[dict] = []
+T0 = [0.0]
+TIMINGS: list[float] = []
+_PAD = 0.35
 
 
 def caption(page, text, hold=0.0):
-    start = page.evaluate("() => performance.now() / 1000")
+    # When narration durations are supplied, the picture waits for the voice
+    # instead of the voice being squeezed into the picture.
+    if TIMINGS and len(CAPTIONS) < len(TIMINGS):
+        hold = TIMINGS[len(CAPTIONS)] + _PAD
+    # Wall clock, not performance.now(): that resets on every navigation and the
+    # late captions would come out starting at zero.
+    start = time.time() - T0[0]
     page.evaluate("(t) => window.__fgCaption(t)", text)
     if hold:
         page.wait_for_timeout(int(hold * 1000))
-    end = page.evaluate("() => performance.now() / 1000")
+    end = time.time() - T0[0]
     if text:
         CAPTIONS.append({"start": round(start, 2), "end": round(end, 2), "text": text})
 
@@ -111,6 +120,7 @@ def build(page, url, api_url=None, live_url=None, limit=None):
             sec = min(sec, left() or 0)
         page.wait_for_timeout(int(sec * 1000))
 
+    T0[0] = time.time()
     page.goto(url, wait_until="domcontentloaded")
     page.wait_for_selector("#prob-num", timeout=30000)
     page.evaluate(CURSOR_JS)
@@ -205,8 +215,15 @@ def main() -> None:
     ap.add_argument("--out", default="/downloads/fogline-demo.webm")
     ap.add_argument("--api-url", default=None, help="deployed API URL for the AWS beat")
     ap.add_argument("--live-url", default=None, help="deployed site URL for the closing beat")
+    ap.add_argument("--timings", default=None, help="JSON list of narration durations, one per caption")
     ap.add_argument("--seconds", type=float, default=None, help="stop after N seconds (dry runs)")
     args = ap.parse_args()
+
+    if args.timings:
+        import json as _json
+
+        TIMINGS.extend(float(x) for x in _json.load(open(args.timings, encoding="utf-8")))
+        print(f"narration durations loaded: {len(TIMINGS)} clips, {sum(TIMINGS):.1f} s")
 
     out_dir = os.path.dirname(os.path.abspath(args.out))
     os.makedirs(out_dir, exist_ok=True)
