@@ -1,6 +1,6 @@
 # Fogline backtest
 
-Generated 2026-12-18T01:38:21+00:00 from `reports/backtest.json`. Data: Iowa Environmental Mesonet, as-reported METAR for VIDP (Delhi IGI).
+Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Environmental Mesonet, as-reported METAR for VIDP (Delhi IGI).
 
 - Train: December 2023, 2024 (61 mornings)
 - Test: December 2025 (31 mornings), never seen in training

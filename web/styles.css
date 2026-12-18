@@ -146,6 +146,19 @@ code{font-family:var(--mono);font-size:.92em;color:var(--fog-dim);background:rgb
 .day.is-hot .day__word{color:var(--signal)}
 
 /* ---------- backtest ---------- */
+.seasons{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-soft);border:1px solid var(--line);margin-bottom:34px}
+.season{background:var(--ink);padding:26px 26px 22px}
+.season.is-live{background:rgba(228,87,46,.04)}
+.season__title{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--fog-dim);margin:0 0 4px}
+.season.is-live .season__title{color:var(--signal)}
+.season__note{font-size:12.5px;color:var(--muted);margin:0 0 20px}
+.season__brier{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.season__num{font-family:var(--serif);font-size:46px;line-height:1}
+.season__cap{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.season__fact{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11.5px}
+.season__k{color:var(--muted);letter-spacing:.06em}
+.season__v{color:var(--fog-dim);font-variant-numeric:tabular-nums;text-align:right}
+.season__extra{font-size:12.5px;color:var(--muted);line-height:1.55;margin:14px 0 0;border-left:2px solid var(--line);padding-left:12px}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);margin-top:44px}
 .severity{display:flex;flex-direction:column;gap:10px}
 .sev{display:grid;grid-template-columns:86px 1fr 66px;gap:12px;align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
@@ -174,10 +187,24 @@ footer{max-width:var(--max);margin:0 auto;padding:clamp(40px,6vw,72px) var(--pad
 .foot__line{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:56px 0 0}
 
 @media (max-width:900px){
+  .seasons{grid-template-columns:1fr}
   .decision{grid-template-columns:1fr}
   .decision__main{border-right:none;border-bottom:1px solid var(--line)}
   .panel__head{grid-template-columns:1fr;align-items:start}
-  .grid-2{grid-template-columns:1fr}
+  .seasons{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-soft);border:1px solid var(--line);margin-bottom:34px}
+.season{background:var(--ink);padding:26px 26px 22px}
+.season.is-live{background:rgba(228,87,46,.04)}
+.season__title{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--fog-dim);margin:0 0 4px}
+.season.is-live .season__title{color:var(--signal)}
+.season__note{font-size:12.5px;color:var(--muted);margin:0 0 20px}
+.season__brier{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.season__num{font-family:var(--serif);font-size:46px;line-height:1}
+.season__cap{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.season__fact{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11.5px}
+.season__k{color:var(--muted);letter-spacing:.06em}
+.season__v{color:var(--fog-dim);font-variant-numeric:tabular-nums;text-align:right}
+.season__extra{font-size:12.5px;color:var(--muted);line-height:1.55;margin:14px 0 0;border-left:2px solid var(--line);padding-left:12px}
+.grid-2{grid-template-columns:1fr}
   .outlook{grid-template-columns:repeat(4,1fr)}
   .foot__grid{grid-template-columns:1fr}
   .row{grid-template-columns:1fr 1fr;gap:10px}

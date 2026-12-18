@@ -161,12 +161,23 @@ def run_head(rows_train, rows_test, rows_live, vis_m, issue_hour):
     if rows_live:
         y_live = labels_for(rows_live, vis_m)
         live_probs = [model.predict_proba(s["features"]) for s in rows_live]
+        at = metrics.prf(live_probs, y_live, threshold)
+        high = [(p, y, s) for p, y, s in zip(live_probs, y_live, rows_live) if p >= 0.7]
+        false_alarms = [{"date": s["date"], "prob": round(p, 3),
+                         "observed_min_km": s["morning_min_km"]}
+                        for s, p, y in zip(rows_live, live_probs, y_live) if p >= threshold and not y]
         res["holdout_2026"] = {
             "n": len(rows_live),
             "fog_mornings": sum(y_live),
             "brier": metrics.brier(live_probs, y_live),
             "auc": metrics.auc(live_probs, y_live),
-            "at_threshold": metrics.prf(live_probs, y_live, threshold),
+            "at_threshold": at,
+            "false_alarms": false_alarms,
+            "high_band": {
+                "n": len(high),
+                "fogged": sum(y for _, y, _ in high),
+                "mean_predicted": round(sum(p for p, _, _ in high) / len(high), 3) if high else None,
+            },
             "per_day": [{"date": s["date"], "prob": round(p, 3),
                          "observed_min_km": s["morning_min_km"], "fog": y}
                         for s, p, y in zip(rows_live, live_probs, y_live)],

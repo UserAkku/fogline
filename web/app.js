@@ -278,6 +278,60 @@ function renderOutlook(data) {
     `Delhi fogs in on most December mornings, so a week of high is a real reading, not a stuck gauge.`;
 }
 
+function renderSeasons(data) {
+  const host = $("#seasons");
+  host.innerHTML = "";
+  const b = data.backtest && data.backtest.heads && data.backtest.heads.fog_1000m;
+  if (!b) return;
+  const held = {
+    title: "December 2025 · held out",
+    note: "the season the model never saw",
+    brier: b.model.brier, auc: b.model.auc,
+    n: b.n, fog: b.fog_mornings, pr: b.model.at_threshold,
+  };
+  const live = b.holdout_2026;
+  const cards = [held];
+  if (live) {
+    cards.push({
+      title: "December 2026 · this season",
+      note: "every morning so far, misses included",
+      brier: live.brier, auc: live.auc,
+      n: live.n, fog: live.fog_mornings, pr: live.at_threshold, live: true,
+    });
+  }
+  cards.forEach((c) => {
+    const card = el("div", "season" + (c.live ? " is-live" : ""));
+    card.appendChild(el("p", "season__title", c.title));
+    card.appendChild(el("p", "season__note", c.note));
+    const row = el("div", "season__brier");
+    row.appendChild(el("span", "season__num", String(c.brier)));
+    row.appendChild(el("span", "season__cap", "Brier"));
+    card.appendChild(row);
+    const facts = [
+      ["Mornings", `${c.n}, ${c.fog} fogged`],
+      ["AUC", String(c.auc)],
+      ["Flagged right", `${Math.round(c.pr.precision * 100)}% of flags were fog`],
+      ["Caught", `${c.pr.tp} of ${c.pr.tp + c.pr.fn}`],
+    ];
+    facts.forEach(([k, v]) => {
+      const line = el("div", "season__fact");
+      line.appendChild(el("span", "season__k", k));
+      line.appendChild(el("span", "season__v", v));
+      card.appendChild(line);
+    });
+    if (c.live && live.high_band && live.high_band.n) {
+      card.appendChild(el("p", "season__extra",
+        `When it said 70%+, fog arrived on ${live.high_band.fogged} of ${live.high_band.n} mornings (it meant ${Math.round(live.high_band.mean_predicted * 100)}%).`));
+    }
+    if (c.live && live.false_alarms && live.false_alarms.length) {
+      const near = live.false_alarms.filter((f) => f.observed_min_km <= 1.1).length;
+      card.appendChild(el("p", "season__extra",
+        `${near} of the ${live.false_alarms.length} false alarms stopped at 1.0-1.1 km, right at the line.`));
+    }
+    host.appendChild(card);
+  });
+}
+
 function renderBacktest(data) {
   const b = data.backtest && data.backtest.heads && data.backtest.heads.fog_1000m;
   if (!b) {
@@ -389,6 +443,7 @@ function guard(name, fn) {
   guard("chart", () => renderChart(data));
   guard("departures", () => renderDepartures(data));
   guard("outlook", () => renderOutlook(data));
+  guard("seasons", () => renderSeasons(data));
   guard("backtest", () => renderBacktest(data));
   guard("why", () => renderWhy(data));
   guard("footer", () => {

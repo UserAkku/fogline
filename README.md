@@ -36,12 +36,21 @@ A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC
 
 Everything above is regenerated from `reports/backtest.json` by `make backtest`; the long form is in [`docs/BACKTEST.md`](docs/BACKTEST.md).
 
+### This season, next to the held-out one
+
+| Season | Mornings | Fogged | Brier | AUC | Flags that were right | Caught |
+|---|---|---|---|---|---|---|
+| December 2025 (held out) | 31 | 19 | 0.125 | 0.934 | 84% | 16 of 19 |
+| December 2026 to date | 17 | 7 | 0.249 | 0.743 | 64% | 7 of 7 |
+
+When it said 70% or more this month, fog arrived on 6 of 9 mornings against a mean predicted 83% — it is running hot. Three of the four false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
+
 ### What is honest about it
 
 - **No TAF leakage.** Every feature is something an observer could have read at 16:00 IST. The backtest is METAR-only.
 - **No accuracy theatre.** A 61% base rate makes "90% accurate" meaningless, so the repo reports Brier skill, AUC with a bootstrap interval, precision and recall at an operating threshold chosen on training data only.
 - **Ablations are published, including the one that failed.** The previous morning's visibility adds nothing measurable (AUC 0.934 with or without it); the repo keeps the pre-registered feature set and says so.
-- **The live season runs hotter than the backtest.** On the 17 mornings of December 2026 so far, the model's Brier is 0.25 and AUC 0.74 — worse than on the held-out season, and printed in `reports/backtest.json` under `holdout_2026`. A model that only reports its best season is a brochure.
+- **The live season runs hotter than the backtest, and the page says so first.** See the table above: 0.249 Brier on this month against 0.125 held out, with the misses named in `reports/backtest.json` under `holdout_2026`. A model that only reports its best season is a brochure.
 - **It forecasts the airport, not your airline.** Fog probability is not a delay guarantee.
 
 ## How it works

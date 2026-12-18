@@ -35,7 +35,7 @@ Dewpoint spread at issue, its evening minimum, the moistening rate after noon, t
 
 Detection by severity, `fog_1000m`: every morning below 550 m was flagged (13/13); every morning below 300 m was flagged (8/8); 3 of 6 mornings in the 550-1,000 m band were flagged; 3 of 12 clear mornings were flagged.
 
-On December 2026 to date (17 mornings, not used for training or tuning) the headline head scores Brier 0.25 and AUC 0.74 — worse than the held-out season. Treat the December 2025 numbers as an optimistic estimate, not a promise.
+On December 2026 to date (17 mornings, not used for training or tuning) the headline head scores Brier 0.249 and AUC 0.743 — worse than the held-out season, catching all 7 fogged mornings with 4 false alarms. In the 70%+ band it delivered 67% against a mean predicted 83%, i.e. calibration drift, and 3 of the 4 false alarms stopped at 1.0–1.1 km, i.e. sensitivity around the 1,000 m line. The correct remedy is recalibration on a complete season, not a threshold change mid-season. Treat the December 2025 numbers as an optimistic estimate, not a promise.
 
 ## Calibration
 

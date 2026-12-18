@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T01:38:21+00:00",
+ "generated_at": "2026-12-18T04:14:32+00:00",
  "source": "Iowa Environmental Mesonet, as-reported METAR for VIDP (Delhi IGI)",
  "split": {
   "train": {
@@ -433,6 +433,33 @@
      "fp": 4,
      "tn": 6,
      "fn": 0
+    },
+    "false_alarms": [
+     {
+      "date": "2026-12-05",
+      "prob": 0.892,
+      "observed_min_km": 1.0
+     },
+     {
+      "date": "2026-12-06",
+      "prob": 0.888,
+      "observed_min_km": 1.0
+     },
+     {
+      "date": "2026-12-07",
+      "prob": 0.849,
+      "observed_min_km": 1.1
+     },
+     {
+      "date": "2026-12-11",
+      "prob": 0.688,
+      "observed_min_km": 1.7
+     }
+    ],
+    "high_band": {
+     "n": 9,
+     "fogged": 6,
+     "mean_predicted": 0.835
     },
     "per_day": [
      {
@@ -948,6 +975,12 @@
      "fp": 0,
      "tn": 16,
      "fn": 1
+    },
+    "false_alarms": [],
+    "high_band": {
+     "n": 0,
+     "fogged": 0,
+     "mean_predicted": null
     },
     "per_day": [
      {
