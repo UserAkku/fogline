@@ -566,7 +566,105 @@
      }
     ]
    },
-   "label": "fog: prevailing visibility below 1,000 m"
+   "label": "fog: prevailing visibility below 1,000 m",
+   "derived": {
+    "method": "1 - prod(1 - p_hour) over 04:00-10:00, Platt-calibrated on Dec 2023+2024",
+    "test_2025": {
+     "n": 31,
+     "fog_mornings": 19,
+     "brier": 0.1123,
+     "auc": 0.939,
+     "at_threshold": {
+      "threshold": 0.5,
+      "precision": 0.81,
+      "recall": 0.895,
+      "specificity": 0.667,
+      "f1": 0.85,
+      "accuracy": 0.806,
+      "tp": 17,
+      "fp": 4,
+      "tn": 8,
+      "fn": 2
+     },
+     "false_alarms": [
+      {
+       "date": "2025-12-03",
+       "prob": 0.554,
+       "observed_min_km": 1.0
+      },
+      {
+       "date": "2025-12-08",
+       "prob": 0.897,
+       "observed_min_km": 1.2
+      },
+      {
+       "date": "2025-12-09",
+       "prob": 0.693,
+       "observed_min_km": 1.5
+      },
+      {
+       "date": "2025-12-12",
+       "prob": 0.606,
+       "observed_min_km": 1.0
+      }
+     ],
+     "high_band": {
+      "n": 18,
+      "fogged": 17,
+      "mean_predicted": 0.969
+     }
+    },
+    "holdout_2026": {
+     "n": 17,
+     "fog_mornings": 7,
+     "brier": 0.2423,
+     "auc": 0.743,
+     "at_threshold": {
+      "threshold": 0.5,
+      "precision": 0.583,
+      "recall": 1.0,
+      "specificity": 0.5,
+      "f1": 0.737,
+      "accuracy": 0.706,
+      "tp": 7,
+      "fp": 5,
+      "tn": 5,
+      "fn": 0
+     },
+     "false_alarms": [
+      {
+       "date": "2026-12-01",
+       "prob": 0.531,
+       "observed_min_km": 1.0
+      },
+      {
+       "date": "2026-12-05",
+       "prob": 0.891,
+       "observed_min_km": 1.0
+      },
+      {
+       "date": "2026-12-06",
+       "prob": 0.971,
+       "observed_min_km": 1.0
+      },
+      {
+       "date": "2026-12-07",
+       "prob": 0.999,
+       "observed_min_km": 1.1
+      },
+      {
+       "date": "2026-12-11",
+       "prob": 0.655,
+       "observed_min_km": 1.7
+      }
+     ],
+     "high_band": {
+      "n": 8,
+      "fogged": 5,
+      "mean_predicted": 0.925
+     }
+    }
+   }
   },
   "lvp_550m": {
    "n": 31,

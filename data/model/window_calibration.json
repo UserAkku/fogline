@@ -1,0 +1,15 @@
+{
+ "method": "1 - prod(1 - p_hour) over 04:00-10:00, Platt-calibrated on Dec 2023+2024",
+ "calibration": {
+  "a": 0.7211736629551454,
+  "b": -0.018451896777771464
+ },
+ "scores": {
+  "test_2025": {
+   "n": 31,
+   "fog": 19,
+   "brier": 0.1123,
+   "auc": 0.939
+  }
+ }
+}

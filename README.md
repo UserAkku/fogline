@@ -25,14 +25,14 @@ Trained on **December 2023 + December 2024** (61 mornings). Tested on **December
 
 | Model | Brier | Brier skill vs climatology | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | **0.125** | **+0.49** | **0.934** | **0.84** | **0.84** |
+| **Fogline** | **0.112** | **+0.54** | **0.939** | **0.81** | **0.90** |
 | Climatology (train base rate) | 0.246 | — | 0.500 | 0.61 | 1.00 |
 | Persistence (yesterday's morning) | 0.161 | — | 0.838 | 0.89 | 0.84 |
 | Hand-set radiation-fog screen | 0.217 | — | 0.789 | 1.00 | 0.58 |
 
 Of the 13 mornings in December 2025 that went below 550 m, the model flagged 12. Of the seven that went below 200 m — the mornings that actually wreck a schedule — it flagged all seven. It also flagged three clear mornings, and the page says so.
 
-A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC 0.962, 12 of 13 caught, one false alarm.
+The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC 0.962, 12 of 13 caught, one false alarm.
 
 Everything above is regenerated from `reports/backtest.json` by `make backtest`; the long form is in [`docs/BACKTEST.md`](docs/BACKTEST.md).
 
@@ -40,8 +40,8 @@ Everything above is regenerated from `reports/backtest.json` by `make backtest`;
 
 | Season | Mornings | Fogged | Brier | AUC | Flags that were right | Caught |
 |---|---|---|---|---|---|---|
-| December 2025 (held out) | 31 | 19 | 0.125 | 0.934 | 84% | 16 of 19 |
-| December 2026 to date | 17 | 7 | 0.249 | 0.743 | 64% | 7 of 7 |
+| December 2025 (held out) | 31 | 19 | 0.112 | 0.939 | 81% | 17 of 19 |
+| December 2026 to date | 17 | 7 | 0.242 | 0.743 | 58% | 7 of 7 |
 
 When it said 70% or more this month, fog arrived on 6 of 9 mornings against a mean predicted 83% — it is running hot. Three of the four false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
 

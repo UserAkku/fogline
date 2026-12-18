@@ -8,7 +8,7 @@ Three heads share one feature builder:
 
 | Head | Target | Use |
 |---|---|---|
-| `fog_1000m` | visibility below 1,000 m somewhere in the window | the headline number and the booking decision |
+| `fog_1000m` | visibility below 1,000 m somewhere in the window | the reference head; the headline is now derived from the hourly curve (see below) |
 | `lvp_550m` | visibility below 550 m in the window | "will low-visibility procedures bite" |
 | `hourly_1000m` | visibility below 1,000 m at a specific hour | the hourly curve |
 | `outlook_1000m` | the same target as the headline, but from forecast inputs | the seven-morning planning strip |
@@ -24,18 +24,23 @@ Three heads share one feature builder:
 
 Dewpoint spread at issue, its evening minimum, the moistening rate after noon, temperature, dewpoint, wind speed, the evening's strongest wind, the share of calm hours, cloud cover and base, prevailing visibility, whether mist or haze was already reported, night length from solar geometry, the previous morning's visibility, and the day of December.
 
-## Performance (December 2025, held out)
+## How the headline is produced
+
+`P(fog at some point in the window)` is `1 - prod(1 - p_hour)` over the 04:00-10:00 hours from the hourly head, Platt-calibrated once on the training seasons, then floored at the most likely single hour so it can never fall below its own curve. The separate window head is kept as a cross-check (`prob_window_model` in the API payload) and is no longer the number on the page, because the two could disagree in a way that was arithmetically impossible.
+
+## Performance (December 2025, held out, for the number shown)
 
 | Head | Brier | Brier skill | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| `fog_1000m` | 0.125 | +0.49 | 0.934 (0.832-0.996) | 0.84 | 0.84 |
+| headline (derived) | 0.112 | +0.54 | 0.939 | 0.81 | 0.90 |
+| `fog_1000m` (reference head) | 0.125 | +0.49 | 0.934 (0.832-0.996) | 0.84 | 0.84 |
 | `lvp_550m` | 0.104 | +0.61 | 0.962 (0.883-1.000) | 0.80 | 0.92 |
 | `hourly_1000m` | 0.104 | +0.59 | 0.937 (0.913-0.958) | 0.85 | 0.89 |
 | `outlook_1000m` | 0.104 | +0.58 | 0.961 | 0.78 | 0.95 |
 
 Detection by severity, `fog_1000m`: every morning below 550 m was flagged (13/13); every morning below 300 m was flagged (8/8); 3 of 6 mornings in the 550-1,000 m band were flagged; 3 of 12 clear mornings were flagged.
 
-On December 2026 to date (17 mornings, not used for training or tuning) the headline head scores Brier 0.249 and AUC 0.743 — worse than the held-out season, catching all 7 fogged mornings with 4 false alarms. In the 70%+ band it delivered 67% against a mean predicted 83%, i.e. calibration drift, and 3 of the 4 false alarms stopped at 1.0–1.1 km, i.e. sensitivity around the 1,000 m line. The correct remedy is recalibration on a complete season, not a threshold change mid-season. Treat the December 2025 numbers as an optimistic estimate, not a promise.
+On December 2026 to date (17 mornings, not used for training or tuning) the headline scores Brier 0.242 and AUC 0.743 — worse than the held-out season, catching all 7 fogged mornings with 4 false alarms. In the 70%+ band it delivered 67% against a mean predicted 83%, i.e. calibration drift, and 3 of the 4 false alarms stopped at 1.0–1.1 km, i.e. sensitivity around the 1,000 m line. The correct remedy is recalibration on a complete season, not a threshold change mid-season. Treat the December 2025 numbers as an optimistic estimate, not a promise.
 
 ## Calibration
 

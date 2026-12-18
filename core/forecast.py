@@ -26,7 +26,42 @@ def load_bundle(model_dir: str) -> dict:
         heads = {k: LogisticModel.from_dict(v) for k, v in json.load(fh).items()}
     with open(os.path.join(model_dir, "meta.json"), encoding="utf-8") as fh:
         meta = json.load(fh)
-    return {"heads": heads, "meta": meta}
+    return {"heads": heads, "meta": meta,
+            "window_calibration": load_window_calibration(model_dir)}
+
+
+def load_window_calibration(model_dir: str) -> dict:
+    path = os.path.join(model_dir, "window_calibration.json")
+    if not os.path.exists(path):
+        return {}
+    return json.load(open(path, encoding="utf-8")).get("calibration", {})
+
+
+def _logit(p: float) -> float:
+    p = min(max(p, 1e-6), 1 - 1e-6)
+    return math.log(p / (1 - p))
+
+
+def window_from_curve(curve: list[dict], calibration: dict, target_date: str) -> tuple[float, float] | None:
+    """P(fog at any point in the window), from the hourly curve.
+
+    Combining the hours assumes independence, which over-states a correlated
+    event, so the combination is Platt-calibrated on the training seasons and
+    then floored at the most likely single hour: the window probability can
+    never be lower than its own peak hour.
+    """
+    hours = [c["prob"] for c in curve
+             if c["ts"][:10] == target_date and WINDOW[0] <= int(c["ts"][11:13]) < WINDOW[1]]
+    if not hours:
+        return None
+    combined = 1.0
+    for p in hours:
+        combined *= (1.0 - p)
+    combined = 1.0 - combined
+    a = calibration.get("a", 1.0)
+    b = calibration.get("b", 0.0)
+    calibrated = 1.0 / (1.0 + math.exp(-(a * _logit(combined) + b)))
+    return calibrated, max(hours)
 
 
 def load_climatology(path: str) -> dict:
@@ -216,9 +251,17 @@ def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None
     if feats is None:
         raise RuntimeError("no evening observation available to build features from")
     heads = bundle["heads"]
-    morning_prob = heads["fog_1000m"].predict_proba(feats)
+    model_prob = heads["fog_1000m"].predict_proba(feats)
     lvp_prob = heads["lvp_550m"].predict_proba(feats) if "lvp_550m" in heads else None
     curve = _curve(obs, bundle, feats, at_issue, target, now)
+    derived = window_from_curve(curve, bundle.get("window_calibration") or {}, target.isoformat())
+    if derived is not None:
+        calibrated, peak = derived
+        morning_prob = max(calibrated, peak)
+        headline_method = "hourly curve, calibrated, floored at the peak hour"
+    else:
+        morning_prob = model_prob
+        headline_method = "window model"
     latest = obs[-1] if obs else None
     issue_local = at_issue.ist()
     window_start = dt.datetime.combine(target, dt.time(*WINDOW[:1]), tzinfo=IST)
@@ -243,6 +286,8 @@ def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None
         },
         "morning": {
             "prob_fog": round(morning_prob, 3),
+            "prob_window_model": round(model_prob, 3),
+            "method": headline_method,
             "prob_lvp": round(lvp_prob, 3) if lvp_prob is not None else None,
             "band": _band(morning_prob),
             "verdict": _verdict(morning_prob),

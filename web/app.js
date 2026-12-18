@@ -283,13 +283,18 @@ function renderSeasons(data) {
   host.innerHTML = "";
   const b = data.backtest && data.backtest.heads && data.backtest.heads.fog_1000m;
   if (!b) return;
+  const d = b.derived || null;
+  const heldSrc = d ? d.test_2025 : null;
   const held = {
     title: "December 2025 · held out",
     note: "the season the model never saw",
-    brier: b.model.brier, auc: b.model.auc,
-    n: b.n, fog: b.fog_mornings, pr: b.model.at_threshold,
+    brier: heldSrc ? heldSrc.brier : b.model.brier,
+    auc: heldSrc ? heldSrc.auc : b.model.auc,
+    n: heldSrc ? heldSrc.n : b.n,
+    fog: heldSrc ? heldSrc.fog_mornings : b.fog_mornings,
+    pr: heldSrc ? heldSrc.at_threshold : b.model.at_threshold,
   };
-  const live = b.holdout_2026;
+  const live = (d && d.holdout_2026) || b.holdout_2026;
   const cards = [held];
   if (live) {
     cards.push({
