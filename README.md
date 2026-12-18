@@ -62,7 +62,7 @@ IEM METAR archive ────────┘                                   
 
 EventBridge (16:00 IST) ─► Lambda predict ─► model ─► DynamoDB (issued forecast)
                                    │
-API Gateway ─► Lambda predict ─────┴─► JSON ─► CloudFront + S3 (the site)
+API Gateway ─► Lambda predict ─────┴─► JSON ─► the site on S3 website hosting
 ```
 
 | Service | What it actually does here |
@@ -72,7 +72,7 @@ API Gateway ─► Lambda predict ─────┴─► JSON ─► CloudFron
 | **DynamoDB** | Observations keyed by station + timestamp with a 45-day TTL, and issued forecasts keyed by station + target date so a later page view reads the same number. |
 | **S3** | The raw METAR archive (every report the ingest saw) and the model artifact. The archive is what makes the backtest reproducible. |
 | **API Gateway (HTTP API)** | `/api/forecast`, `/api/backtest`, `/api/health`. |
-| **CloudFront** | Serves the site from a private S3 bucket through an origin access control. |
+| **S3 website hosting** | Serves the site itself. CloudFront is not in the deployed path: the account was still in verification, so new distributions were refused. The HTTPS variant is kept on the `cloudfront-https` branch for when that clears. |
 
 Deployment is one command: `./infra/deploy.sh` (SAM). Everything runs locally too — `make train && make serve` — with no AWS account, which is how it was developed.
 
@@ -119,7 +119,7 @@ Requires Python 3.10+ and numpy (training only). No API keys: the METAR sources 
 AWS_REGION=ap-south-1 ./infra/deploy.sh
 ```
 
-Needs the AWS CLI and the SAM CLI. It builds the stack, publishes the site to S3, points it at the API through `web/config.js`, invalidates CloudFront and prints both URLs. On the free tier this fits inside Lambda's and DynamoDB's always-free allowances; the only line item that can accrue cost is CloudFront traffic.
+Needs the AWS CLI and the SAM CLI. It builds the stack, publishes the site to S3, points it at the API through `web/config.js`, and prints both URLs. On the free tier this fits inside Lambda's and DynamoDB's always-free allowances; at this volume the only line items that can accrue are S3 storage and requests.
 
 ## Data
 

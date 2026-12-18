@@ -31,7 +31,7 @@ Every service does a job that would be missing without it. The deployment is a s
 | **DynamoDB** | `fogline-observations` (station + timestamp, 45-day TTL) and `fogline-predictions` (station + target date). The predictions table is what makes a later page view show the same number that was issued at 16:00. |
 | **S3** | The raw METAR archive — every report the ingest saw — and the model artifact. The archive is what makes the backtest reproducible instead of a claim. |
 | **API Gateway (HTTP API)** | `/api/forecast`, `/api/backtest`, `/api/health`. |
-| **CloudFront** | Serves the site from a private bucket through an origin access control. |
+| **S3 static website hosting** | Serves the site. CloudFront is deliberately not in the deployed path: the account was still in verification, and CloudFront refuses new distributions until it clears. The CloudFront template is kept on a `cloudfront-https` branch and switching is one deploy. |
 
 The demo video shows the API request, the Lambda execution log and the DynamoDB write, not a slide naming AWS.
 

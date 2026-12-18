@@ -35,7 +35,7 @@ output() {
 API_URL="$(output ApiUrl)"
 SITE_URL="$(output SiteUrl)"
 WEB_BUCKET="$(output WebBucketName)"
-DIST_ID="$(output DistributionId)"
+DIST_ID="$(output DistributionId 2>/dev/null || true)"
 
 echo "==> publishing the site to $WEB_BUCKET"
 printf 'window.FOGLINE_CONFIG = { apiBase: "%s" };\n' "$API_URL" > "$ROOT/web/config.js"
@@ -43,7 +43,11 @@ aws s3 sync "$ROOT/web/" "s3://$WEB_BUCKET/" --region "$REGION" --delete \
   --cache-control "public,max-age=300" --exclude "config.js"
 aws s3 cp "$ROOT/web/config.js" "s3://$WEB_BUCKET/config.js" --region "$REGION" \
   --cache-control "no-cache"
-aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" >/dev/null
+if [ -n "$DIST_ID" ] && [ "$DIST_ID" != "None" ]; then
+  aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" >/dev/null
+else
+  echo "==> no CloudFront distribution in this stack (S3 website variant), skipping invalidation"
+fi
 
 echo "==> warming the first forecast (this also proves the ingest ran)"
 curl -fsS "$API_URL/api/health" >/dev/null && echo "api ok"
