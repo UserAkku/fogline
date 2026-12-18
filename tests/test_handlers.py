@@ -50,6 +50,19 @@ class PredictHandlerTests(unittest.TestCase):
         self.assertIn("health", body["forecast"])
         self.assertIn("prob_fog", body["forecast"]["morning"])
 
+    def test_payload_v1_shape_is_routed_too(self):
+        """A REST/HTTP payload 1.0 event carries path/httpMethod, not rawPath."""
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(self.now)), \
+             mock.patch.object(self.mod, "build_outlook", return_value=[]):
+            event = {"path": "/api/forecast", "httpMethod": "GET", "version": "1.0"}
+            res = self.mod.handler(event, None)
+        self.assertEqual(res["statusCode"], 200)
+        self.assertIn("forecast", __import__("json").loads(res["body"]))
+
+    def test_unknown_route_is_404_not_a_forecast(self):
+        res = self.mod.handler({"path": "/nope", "httpMethod": "GET"}, None)
+        self.assertEqual(res["statusCode"], 404)
+
     def test_health_route(self):
         res = self.mod.handler({"rawPath": "/api/health"}, None)
         self.assertEqual(res["statusCode"], 200)

@@ -114,8 +114,20 @@ def _json(status: int, payload: dict) -> dict:
     }
 
 
+def _route(event: dict) -> str | None:
+    """The request path, whichever API Gateway payload shape arrives.
+
+    HTTP API payload 2.0 puts it in requestContext.http.path and rawPath;
+    payload 1.0 (and REST APIs) put it in path. Reading all three is the
+    difference between answering the request and falling through to the
+    scheduled branch.
+    """
+    http = (event.get("requestContext") or {}).get("http") or {}
+    return http.get("path") or event.get("rawPath") or event.get("path")
+
+
 def handler(event, context):  # noqa: ARG001
-    route = (event.get("requestContext") or {}).get("http", {}).get("path") or event.get("rawPath")
+    route = _route(event)
     if route in ("/api/forecast", "/forecast"):
         try:
             forecast = _forecast()
@@ -139,6 +151,10 @@ def handler(event, context):  # noqa: ARG001
             return _json(200, json.load(fh))
     if route == "/api/health":
         return _json(200, {"ok": True, "time": dt.datetime.now(dt.timezone.utc).isoformat()})
+
+    if route not in (None, ""):
+        # An HTTP request we do not serve: say so instead of issuing a forecast.
+        return _json(404, {"error": f"no route for {route}"})
 
     # EventBridge: the scheduled evening issue. This is the write that makes the
     # 16:00 number the one everybody sees later.
