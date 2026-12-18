@@ -78,10 +78,19 @@ def forecast_payload() -> dict:
     clim = load_climatology(os.path.join(ROOT, "data", "climatology.json"))
     if os.environ.get("FOGLINE_DEMO_AT"):
         # A replay needs deeper history than the live feed keeps (AWC serves ~36 h).
-        from core.ingest import fetch_iem
+        if os.environ.get("FOGLINE_DEMO_SOURCE") == "raw":
+            from core.dataset import load_observations
 
-        obs = fetch_iem(days=7)
-        source = "IEM archive (replay)"
+            obs = load_observations(os.path.join(ROOT, "data", "raw"))
+            # Nothing after the pinned moment: a replay must not see the future.
+            cutoff = _now().astimezone(dt.timezone.utc)
+            obs = [o for o in obs if o.ts <= cutoff]
+            source = "archived METAR (replay)"
+        else:
+            from core.ingest import fetch_iem
+
+            obs = fetch_iem(days=7)
+            source = "IEM archive (replay)"
         # Judge the replay as of its own last report, not against today's clock.
         if obs:
             import datetime as _dt

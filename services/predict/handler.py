@@ -11,6 +11,8 @@ import datetime as dt
 import json
 import os
 
+import logging
+
 from core.forecast import build_forecast, load_bundle, load_climatology
 from core.ingest import ist_now
 from core.outlook import build_outlook
@@ -18,6 +20,9 @@ from core.store import DynamoObservations
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _bundle = None
+
+logger = logging.getLogger("fogline")
+logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
 
 
 def model_version() -> str:
@@ -169,6 +174,13 @@ def handler(event, context):  # noqa: ARG001
             forecast["outlook_error"] = str(exc)
         with open(os.path.join(ROOT, "reports", "backtest.json"), encoding="utf-8") as fh:
             backtest = json.load(fh)
+        m = forecast["morning"]
+        logger.info(
+            "request route=%s station=%s source=%s headline=%.3f band=%s peak_hour=%s "
+            "obs_age_min=%s model=%s",
+            route, forecast["station"]["icao"], forecast["source"], m["prob_fog"], m["band"],
+            m.get("peak_hour"), forecast["health"]["age_minutes"], model_version(),
+        )
         return _json(200, {
             "forecast": forecast,
             "outlook": outlook,
@@ -189,5 +201,11 @@ def handler(event, context):  # noqa: ARG001
     # 16:00 number the one everybody sees later.
     forecast = _forecast()
     stored = _store_prediction(forecast)
+    m = forecast["morning"]
+    logger.info(
+        "issue target=%s headline=%.3f band=%s peak_hour=%s model=%s stored=%s lead_h=%.1f",
+        forecast["target"]["date"], m["prob_fog"], m["band"], m.get("peak_hour"),
+        model_version(), stored, forecast["issue"]["lead_hours_to_window"],
+    )
     return {"issued": forecast["issue"]["ts"], "target": forecast["target"]["date"],
             "prob_fog": forecast["morning"]["prob_fog"], "stored": stored}

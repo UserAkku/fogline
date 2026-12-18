@@ -86,13 +86,20 @@ def point(page, selector, dx=0, dy=0):
         page.mouse.move(box[0], box[1], steps=18)
 
 
+CAPTIONS: list[dict] = []
+
+
 def caption(page, text, hold=0.0):
+    start = page.evaluate("() => performance.now() / 1000")
     page.evaluate("(t) => window.__fgCaption(t)", text)
     if hold:
         page.wait_for_timeout(int(hold * 1000))
+    end = page.evaluate("() => performance.now() / 1000")
+    if text:
+        CAPTIONS.append({"start": round(start, 2), "end": round(end, 2), "text": text})
 
 
-def build(page, url, api_url=None, limit=None):
+def build(page, url, api_url=None, live_url=None, limit=None):
     """The shot list from DEMO.md, in order, with the narration as captions."""
     t0 = time.time()
 
@@ -110,7 +117,7 @@ def build(page, url, api_url=None, limit=None):
     wait(2.5)
 
     # 0:00 the dilemma, with the replay disclosed for the whole shot
-    caption(page, "Replay: the issue of 17 December, for the morning of 18 December.", 3.0)
+    caption(page, "Replay: the issue of 14 December 2025, for the morning of 15 December 2025.", 3.2)
     to(page, "#decision", -140, 1100)
     wait(0.5)
     point(page, "#compare .compare__row:nth-child(2)")
@@ -172,12 +179,22 @@ def build(page, url, api_url=None, limit=None):
         page.evaluate("window.scrollBy(0, 260)")
         caption(page, "Same code, same model artifact, running in ap-south-1.", 4.0)
 
-    # 2:35 close
-    page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#prob-num", timeout=30000)
-    page.evaluate(CURSOR_JS)
-    page.evaluate("window.scrollTo(0, 0)")
-    caption(page, "Fogline doesn't change the weather. It changes which flight you book.", 6.0)
+    # 2:35 the deployed site, tonight's issue
+    if live_url:
+        page.goto(live_url, wait_until="domcontentloaded")
+        page.wait_for_selector("#prob-num", timeout=30000)
+        # The page fetches its forecast; do not narrate over a loading state.
+        page.wait_for_function(
+            "() => { const n = document.querySelector('#prob-num');"
+            " const d = document.querySelector('#departures');"
+            " return n && n.textContent.trim() !== '—' && n.textContent.trim() !== ''"
+            " && d && d.children.length > 1; }", timeout=30000)
+        page.evaluate(CURSOR_JS)
+        page.evaluate("window.scrollTo(0, 0)")
+        caption(page, "The same page, deployed, on tonight's issue: risk is low, and the two departures are a wash.", 6.0)
+
+    # close
+    caption(page, "Fogline doesn't change the weather. It changes which flight you book.", 5.0)
     caption(page, "github.com/UserAkku/fogline — the backtest, the model and every number on this page are public.", 5.0)
     caption(page, "")
 
@@ -187,6 +204,7 @@ def main() -> None:
     ap.add_argument("--url", required=True)
     ap.add_argument("--out", default="/downloads/fogline-demo.webm")
     ap.add_argument("--api-url", default=None, help="deployed API URL for the AWS beat")
+    ap.add_argument("--live-url", default=None, help="deployed site URL for the closing beat")
     ap.add_argument("--seconds", type=float, default=None, help="stop after N seconds (dry runs)")
     args = ap.parse_args()
 
@@ -202,7 +220,7 @@ def main() -> None:
                                   record_video_size={"width": 1600, "height": 900})
         page = ctx.new_page()
         page.on("console", lambda m: None)
-        build(page, args.url, args.api_url, args.seconds)
+        build(page, args.url, args.api_url, args.live_url, args.seconds)
         page.evaluate("window.__fgCaption('')")
         page.wait_for_timeout(600)
         video = page.video
@@ -211,6 +229,11 @@ def main() -> None:
         browser.close()
 
     os.replace(path, args.out)
+    timeline_path = os.path.splitext(args.out)[0] + "-captions.json"
+    with open(timeline_path, "w", encoding="utf-8") as fh:
+        json.dump(CAPTIONS, fh, indent=1)
+    for c in CAPTIONS:
+        print(f"{c['start']:6.2f} - {c['end']:6.2f}  {c['text']}")
     print(json.dumps({"video": args.out, "bytes": os.path.getsize(args.out)}))
 
 

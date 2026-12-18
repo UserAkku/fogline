@@ -88,6 +88,33 @@ class PredictHandlerTests(unittest.TestCase):
         self.assertIn("target", out)
 
 
+class LoggingTests(unittest.TestCase):
+    """The AWS proof beat reads these lines on camera, so they must exist."""
+
+    def setUp(self):
+        os.environ.setdefault("OBS_TABLE", "test-observations")
+        self.mod = importlib.import_module("services.predict.handler")
+
+    def test_request_logs_one_readable_line(self):
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(dt.datetime.now(IST))), \
+             mock.patch.object(self.mod, "build_outlook", return_value=[]), \
+             self.assertLogs("fogline", level="INFO") as logs:
+            self.mod.handler({"path": "/api/forecast", "httpMethod": "GET"}, None)
+        line = [m for m in logs.output if "route=/api/forecast" in m][0]
+        self.assertIn("headline=", line)
+        self.assertIn("model=", line)
+
+    def test_issue_logs_one_readable_line(self):
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(dt.datetime.now(IST))), \
+             mock.patch.object(self.mod, "build_outlook", return_value=[]), \
+             mock.patch.object(self.mod, "_store_prediction", return_value=True), \
+             self.assertLogs("fogline", level="INFO") as logs:
+            self.mod.handler({"source": "aws.events"}, None)
+        line = [m for m in logs.output if "issue target=" in m][0]
+        self.assertIn("stored=True", line)
+        self.assertIn("model=", line)
+
+
 class IngestHandlerTests(unittest.TestCase):
     def test_ingest_writes_what_it_fetched(self):
         os.environ.setdefault("OBS_TABLE", "test-observations")
