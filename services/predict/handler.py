@@ -20,6 +20,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 _bundle = None
 
 
+def model_version() -> str:
+    """A fingerprint of the artifacts, so a stored issue can be checked.
+
+    Without this, a stored prediction outlives the model that made it and the
+    API keeps serving yesterday's number with today's code.
+    """
+    import hashlib
+
+    digest = hashlib.sha256()
+    for name in ("heads.json", "window_calibration.json", "meta.json"):
+        path = os.path.join(ROOT, "data", "model", name)
+        if os.path.exists(path):
+            with open(path, "rb") as fh:
+                digest.update(fh.read())
+    return digest.hexdigest()[:12]
+
+
 def _model():
     global _bundle
     if _bundle is None:
@@ -65,6 +82,7 @@ def _store_prediction(forecast: dict) -> bool:
             "band": forecast["morning"]["band"],
             "lead_hours": str(forecast["issue"]["lead_hours_to_window"]),
             "health": forecast["health"]["state"],
+            "model_version": model_version(),
             "window": forecast["target"]["window"],
         })
         return True
@@ -82,6 +100,9 @@ def _published(forecast: dict):
                                   "target_date": forecast["target"]["date"]})
         item = res.get("Item")
         if not item:
+            return None
+        if item.get("model_version") != model_version():
+            # Written by a different model: recompute instead of trusting it.
             return None
         return {
             "prob_fog": float(item["prob_fog"]),
@@ -101,6 +122,7 @@ def _forecast():
     published = _published(forecast)
     if published:
         forecast["morning"]["prob_fog"] = round(published["prob_fog"], 3)
+        forecast["morning"]["band"] = published["band"]
         forecast["morning"]["published"] = published
         forecast["source"] = "aws (published issue)"
     return forecast

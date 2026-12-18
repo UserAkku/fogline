@@ -105,3 +105,42 @@ class IngestHandlerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublishedIssueTests(unittest.TestCase):
+    """A stored issue must not outlive the model that produced it."""
+
+    def setUp(self):
+        os.environ.setdefault("OBS_TABLE", "test-observations")
+        self.mod = importlib.import_module("services.predict.handler")
+
+    def test_a_stored_issue_from_another_model_is_ignored(self):
+        fake_table = mock.MagicMock()
+        fake_table.get_item.return_value = {"Item": {
+            "prob_fog": "0.534", "issued_at": "2026-12-18T16:00:00+05:30",
+            "band": "elevated", "model_version": "deadbeef0000"}}
+        with mock.patch.object(self.mod, "_pred_table", return_value=fake_table):
+            self.assertIsNone(self.mod._published({"station": {"icao": "VIDP"},
+                                                   "target": {"date": "2026-12-19"}}))
+
+    def test_a_stored_issue_from_this_model_is_used(self):
+        fake_table = mock.MagicMock()
+        fake_table.get_item.return_value = {"Item": {
+            "prob_fog": "0.42", "issued_at": "2026-12-18T16:00:00+05:30",
+            "band": "elevated", "model_version": self.mod.model_version()}}
+        with mock.patch.object(self.mod, "_pred_table", return_value=fake_table):
+            got = self.mod._published({"station": {"icao": "VIDP"}, "target": {"date": "2026-12-19"}})
+        self.assertEqual(got["prob_fog"], 0.42)
+
+    def test_the_stored_issue_carries_the_version(self):
+        fake_table = mock.MagicMock()
+        with mock.patch.object(self.mod, "_pred_table", return_value=fake_table):
+            self.mod._store_prediction({
+                "station": {"icao": "VIDP"},
+                "target": {"date": "2026-12-19", "window": "04:00-10:00 IST"},
+                "issue": {"ts": "2026-12-18T16:00:00+05:30", "lead_hours_to_window": 12.0},
+                "morning": {"prob_fog": 0.37, "prob_lvp": None, "band": "low"},
+                "health": {"state": "fresh"},
+            })
+        item = fake_table.put_item.call_args.kwargs["Item"]
+        self.assertEqual(item["model_version"], self.mod.model_version())
