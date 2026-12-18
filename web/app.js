@@ -80,16 +80,19 @@ function renderDecision(data) {
     box.appendChild(row);
   });
   const a = afternoon?.prob, m = morning?.prob;
+  const gap = (a != null && m != null) ? m - a : 0;
   let note = "";
   if (a != null && m != null) {
-    note = a < m
+    note = gap >= 0.10
       ? `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. The fog that grounds the morning is usually gone by early afternoon.`
-      : `Both slots carry similar risk. Fog in Delhi is not reliably a morning-only problem.`;
+      : `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. On this forecast the two slots are a wash — the difference is smaller than the model's own error bars.`;
   }
   $("#compare-note").textContent = note;
   const call = $("#compare-call");
   if (call) {
-    call.textContent = (a != null && m != null && a < m) ? "Book the afternoon." : "Book whichever, and watch the 16:00 update.";
+    call.textContent = (a != null && m != null && gap >= 0.10)
+      ? "Book the afternoon."
+      : "Book whichever, and watch the 16:00 update.";
   }
 }
 
