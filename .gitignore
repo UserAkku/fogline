@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.aws-sam/
+data/live/
+reports/__pycache__/
+.DS_Store
+node_modules/

@@ -1,0 +1,2 @@
+# Runtime dependencies: none. Fogline's Lambda code is standard library only,
+# which is why a cold start is a few hundred milliseconds.

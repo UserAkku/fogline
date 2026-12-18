@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fogline — will the fog eat your flight?</title>
+<meta name="description" content="A 12-18 hour fog forecast for Delhi IGI's morning departure window, built from METAR history and a physics-informed model. A booking decision, not a dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0B0C'/%3E%3Cpath d='M4 20h24M7 14h18M11 8h10' stroke='%23EDF0F1' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="mark" href="/">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 21h26M7 15h18M12 9h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>FOGLINE</span>
+  </a>
+  <div class="topbar__meta">
+    <span id="station-line">VIDP · Delhi IGI</span>
+    <span class="dot"></span>
+    <span id="live-line">live METAR</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">28.56°N 77.08°E · issued the evening before · 12–18 hours ahead</p>
+    <h1>Will the fog<br><em>eat your flight?</em></h1>
+    <p class="lede">Delhi's December fog does not cancel flights. It delays them for six hours, in a queue you cannot see from the terminal. This is a forecast for the one thing you can still change: <span>which departure you book.</span></p>
+  </section>
+
+  <section class="decision" id="decision" aria-live="polite">
+    <div class="decision__main">
+      <p class="label" id="target-label">loading</p>
+      <div class="prob">
+        <span class="prob__num" id="prob-num">—</span><span class="prob__pct">%</span>
+      </div>
+      <p class="prob__caption">chance of fog — visibility below 1,000 m — at some point in the window</p>
+      <p class="verdict" id="verdict"></p>
+      <dl class="facts">
+        <div><dt>Issued</dt><dd id="fact-issue">—</dd></div>
+        <div><dt>Lead time</dt><dd id="fact-lead">—</dd></div>
+        <div><dt>Low-visibility risk</dt><dd id="fact-lvp">—</dd></div>
+        <div><dt>Now at the airport</dt><dd id="fact-now">—</dd></div>
+      </dl>
+    </div>
+    <aside class="decision__side">
+      <p class="label">Same route, two departures</p>
+      <div id="compare" class="compare"></div>
+      <p class="compare__note" id="compare-note"></p>
+      <p class="compare__call" id="compare-call"></p>
+    </aside>
+  </section>
+
+  <section class="panel" id="curve-panel">
+    <div class="panel__head">
+      <h2>Hour by hour</h2>
+      <p>Chance the visibility sits below 1,000 m <em>at that hour</em>. The band is the departure window the number above refers to.</p>
+    </div>
+    <div class="chart" id="chart"></div>
+    <p class="fine" id="curve-note"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2>The decision, not the dashboard</h2>
+      <p>Four departures, the same morning. Where the model reaches, it answers; where it does not, the three Decembers in the archive answer.</p>
+    </div>
+    <div class="table" id="departures"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Seven mornings ahead</h2>
+      <p>A second model, trained on archived forecast inputs rather than observations. It is a planning view, not a booking signal.</p>
+    </div>
+    <div class="outlook" id="outlook"></div>
+    <p class="fine" id="outlook-note"></p>
+  </section>
+
+  <section class="panel backtest">
+    <div class="panel__head">
+      <h2>Does it actually work?</h2>
+      <p>Trained on December 2023 and 2024. Tested on December 2025, a season it never saw. Every number below comes from <code>reports/backtest.json</code>.</p>
+    </div>
+    <div class="table" id="backtest-table"></div>
+    <div class="grid-2">
+      <div>
+        <h3>What got caught</h3>
+        <div id="severity" class="severity"></div>
+      </div>
+      <div>
+        <h3>Calibration</h3>
+        <div id="reliability" class="reliability"></div>
+      </div>
+    </div>
+    <p class="fine" id="backtest-note"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Why this number</h2>
+      <p>The model is a calibrated logistic regression, so every probability decomposes into terms you can read. These are the four that moved this forecast most.</p>
+    </div>
+    <ul class="why" id="why"></ul>
+  </section>
+</main>
+
+<footer>
+  <div class="foot__grid">
+    <div>
+      <h4>Data</h4>
+      <p>METAR observations for VIDP from the Iowa Environmental Mesonet archive and the Aviation Weather Center live feed. Outlook inputs from Open-Meteo. No proprietary or paid data.</p>
+    </div>
+    <div>
+      <h4>Model</h4>
+      <p>Physics-informed logistic regression: dewpoint spread, evening moistening rate, wind, cloud, night length, season position. Coefficients and the full backtest are in the repo.</p>
+    </div>
+    <div>
+      <h4>Honest limits</h4>
+      <p>One airport, one season, 61 training mornings. It forecasts the airport, not your airline's operations. Fog probability is not a delay guarantee.</p>
+    </div>
+  </div>
+  <p class="foot__line">Fogline · built for Winter Hacks 2026 · <span id="foot-src"></span></p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

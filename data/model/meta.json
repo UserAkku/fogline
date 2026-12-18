@@ -1,0 +1,109 @@
+{
+ "trained_at": "2026-12-18T01:38:21+00:00",
+ "feature_range": {
+  "spread_eve": [
+   0.0,
+   25.0
+  ],
+  "spread_min_eve": [
+   0.0,
+   24.0
+  ],
+  "spread_trend": [
+   -2.0,
+   12.0
+  ],
+  "temp_eve": [
+   13.0,
+   26.0
+  ],
+  "dewp_eve": [
+   -4.0,
+   16.0
+  ],
+  "wind_eve": [
+   2.0,
+   15.0
+  ],
+  "wind_max_eve": [
+   3.0,
+   15.0
+  ],
+  "calm_frac": [
+   0.0,
+   1.0
+  ],
+  "cloud_oktas_eve": [
+   0.0,
+   8.0
+  ],
+  "cloud_base_eve": [
+   0.0,
+   10000.0
+  ],
+  "vis_eve_km": [
+   0.5,
+   5.0
+  ],
+  "impaired_eve": [
+   0.0,
+   1.0
+  ],
+  "night_hours": [
+   13.7,
+   13.82
+  ],
+  "prev_morning_km": [
+   0.0,
+   5.0
+  ],
+  "dec_day": [
+   1.0,
+   31.0
+  ]
+ },
+ "features": [
+  "spread_eve",
+  "spread_min_eve",
+  "spread_trend",
+  "temp_eve",
+  "dewp_eve",
+  "wind_eve",
+  "wind_max_eve",
+  "calm_frac",
+  "cloud_oktas_eve",
+  "cloud_base_eve",
+  "vis_eve_km",
+  "impaired_eve",
+  "night_hours",
+  "prev_morning_km",
+  "dec_day"
+ ],
+ "hourly_features": [
+  "hour_offset",
+  "local_hour_sin",
+  "local_hour_cos",
+  "spread_eve",
+  "spread_min_eve",
+  "spread_trend",
+  "temp_eve",
+  "dewp_eve",
+  "wind_eve",
+  "wind_max_eve",
+  "calm_frac",
+  "cloud_oktas_eve",
+  "cloud_base_eve",
+  "vis_eve_km",
+  "impaired_eve",
+  "night_hours",
+  "prev_morning_km",
+  "dec_day"
+ ],
+ "thresholds": {
+  "fog_1000m": 0.62,
+  "lvp_550m": 0.28,
+  "hourly_1000m": 0.3,
+  "outlook_1000m": 0.38
+ },
+ "issue_hour_ist": 16
+}

@@ -1,0 +1,344 @@
+/* Fogline front end: no framework, no build step. It renders exactly what the
+   API returns and refuses to invent a number that is not in the payload. */
+const $ = (sel) => document.querySelector(sel);
+const pct = (p) => (p == null ? "—" : Math.round(p * 100));
+const fmt = (p) => (p == null ? "—" : (p * 100).toFixed(1) + "%");
+
+function band(p) {
+  if (p == null) return "clear";
+  if (p >= 0.7) return "hot";
+  if (p >= 0.45) return "warm";
+  return "clear";
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+const API_BASE = (window.FOGLINE_CONFIG && window.FOGLINE_CONFIG.apiBase) || "";
+
+async function load() {
+  const res = await fetch(API_BASE + "/api/forecast", { cache: "no-store" });
+  if (!res.ok) throw new Error("forecast unavailable: " + res.status);
+  return res.json();
+}
+
+function renderDecision(data) {
+  const f = data.forecast;
+  const p = f.morning.prob_fog;
+  $("#target-label").textContent = `${f.target.label} · ${f.target.window}`;
+  $("#prob-num").textContent = pct(p);
+  $("#prob-num").style.color = p >= 0.7 ? "var(--signal)" : "var(--fog)";
+  $("#verdict").textContent = f.morning.verdict;
+
+  $("#fact-issue").textContent = f.issue.label;
+  $("#fact-lead").textContent = `${f.issue.lead_hours_to_window} h before the window` +
+    (f.issue.outside_envelope ? " (outside the validated range)" : "");
+  $("#fact-lvp").textContent = f.morning.prob_lvp == null ? "—" :
+    `${pct(f.morning.prob_lvp)}% below 550 m`;
+  const c = f.current;
+  $("#fact-now").textContent = c.vis_km == null ? "no recent report" :
+    `${c.vis_km} km vis · ${c.temp_c}°C / ${c.dew_c}°C · ${c.wind_kt} kt`;
+  $("#live-line").textContent = c.age_minutes == null ? "live METAR" :
+    `METAR ${c.label}`;
+
+  const dep = Object.fromEntries(f.departures.map((d) => [d.time, d]));
+  const morning = dep["06:00"];
+  const afternoon = dep["14:00"];
+  const box = $("#compare");
+  box.innerHTML = "";
+  [["06:00", morning], ["14:00", afternoon]].forEach(([time, d]) => {
+    if (!d) return;
+    const row = el("div", "compare__row" + (d.prob >= 0.45 ? " is-hot" : ""));
+    row.appendChild(el("span", "compare__time", time));
+    const bar = el("span", "compare__bar");
+    const fill = el("i");
+    fill.style.width = `${Math.max(2, Math.round((d.prob ?? 0) * 100))}%`;
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    row.appendChild(el("span", "compare__val", pct(d.prob) + "%"));
+    box.appendChild(row);
+  });
+  const a = afternoon?.prob, m = morning?.prob;
+  let note = "";
+  if (a != null && m != null) {
+    note = a < m
+      ? `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. The fog that grounds the morning is usually gone by early afternoon.`
+      : `Both slots carry similar risk. Fog in Delhi is not reliably a morning-only problem.`;
+  }
+  $("#compare-note").textContent = note;
+  const call = $("#compare-call");
+  if (call) {
+    call.textContent = (a != null && m != null && a < m) ? "Book the afternoon." : "Book whichever, and watch the 16:00 update.";
+  }
+}
+
+function renderChart(data) {
+  const f = data.forecast;
+  const curve = f.curve || [];
+  const host = $("#chart");
+  host.innerHTML = "";
+  if (!curve.length) {
+    host.appendChild(el("p", "fine", "No curve available for this issue."));
+    return;
+  }
+  const W = 1000, H = 320, L = 10, R = 10, T = 18, B = 62;
+  const iw = W - L - R, ih = H - T - B;
+  const x = (i) => L + (curve.length === 1 ? 0 : (i / (curve.length - 1)) * iw);
+  const y = (p) => T + ih - p * ih;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Hourly fog probability");
+
+  // departure window band
+  const winStart = curve.findIndex((c) => c.ts.slice(0, 10) === f.target.date && c.ts.slice(11, 13) === "04");
+  const winEnd = curve.findIndex((c) => c.ts.slice(0, 10) === f.target.date && c.ts.slice(11, 13) === "10");
+  if (winStart >= 0 && winEnd >= 0) {
+    const rect = document.createElementNS(ns, "rect");
+    rect.setAttribute("x", x(winStart));
+    rect.setAttribute("y", T);
+    rect.setAttribute("width", Math.max(4, x(winEnd) - x(winStart)));
+    rect.setAttribute("height", ih);
+    rect.setAttribute("class", "winband");
+    svg.appendChild(rect);
+    const t = document.createElementNS(ns, "text");
+    t.setAttribute("x", x(winStart) + 6);
+    t.setAttribute("y", T + 14);
+    t.setAttribute("class", "axis");
+    t.textContent = "DEPARTURE WINDOW";
+    svg.appendChild(t);
+  }
+
+  [0.25, 0.5, 0.75, 1].forEach((g) => {
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", L); line.setAttribute("x2", W - R);
+    line.setAttribute("y1", y(g)); line.setAttribute("y2", y(g));
+    line.setAttribute("class", "grid");
+    svg.appendChild(line);
+    const lab = document.createElementNS(ns, "text");
+    lab.setAttribute("x", L); lab.setAttribute("y", y(g) - 6);
+    lab.setAttribute("class", "axis");
+    lab.textContent = `${g * 100}%`;
+    svg.appendChild(lab);
+  });
+
+  const line = curve.map((c, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(c.prob).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(curve.length - 1).toFixed(1)},${T + ih} L${x(0).toFixed(1)},${T + ih} Z`;
+  const grad = document.createElementNS(ns, "linearGradient");
+  grad.setAttribute("id", "fade");
+  grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
+  grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+  [["0%", "rgba(237,240,241,.28)"], ["100%", "rgba(237,240,241,0)"]].forEach(([o, c]) => {
+    const s = document.createElementNS(ns, "stop");
+    s.setAttribute("offset", o); s.setAttribute("stop-color", c);
+    grad.appendChild(s);
+  });
+  const defs = document.createElementNS(ns, "defs");
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  const ap = document.createElementNS(ns, "path");
+  ap.setAttribute("d", area); ap.setAttribute("fill", "url(#fade)");
+  svg.appendChild(ap);
+  const lp = document.createElementNS(ns, "path");
+  lp.setAttribute("d", line); lp.setAttribute("fill", "none");
+  lp.setAttribute("stroke", "#EDF0F1"); lp.setAttribute("stroke-width", "1.6");
+  svg.appendChild(lp);
+
+  curve.forEach((c, i) => {
+    if (c.prob >= 0.62) {
+      const dot = document.createElementNS(ns, "circle");
+      dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(c.prob));
+      dot.setAttribute("r", 2.4); dot.setAttribute("fill", "#E4572E");
+      svg.appendChild(dot);
+    }
+  });
+
+  // the headline number, drawn where it belongs
+  if (f.morning.prob_fog != null) {
+    const yp = y(f.morning.prob_fog);
+    const ref = document.createElementNS(ns, "line");
+    ref.setAttribute("x1", L); ref.setAttribute("x2", W - R);
+    ref.setAttribute("y1", yp); ref.setAttribute("y2", yp);
+    ref.setAttribute("stroke", "#E4572E");
+    ref.setAttribute("stroke-width", "1");
+    ref.setAttribute("stroke-dasharray", "2 5");
+    ref.setAttribute("opacity", ".75");
+    svg.appendChild(ref);
+    const rl = document.createElementNS(ns, "text");
+    rl.setAttribute("x", W - R); rl.setAttribute("y", yp - 8);
+    rl.setAttribute("text-anchor", "end");
+    rl.setAttribute("class", "axis");
+    rl.setAttribute("fill", "#E4572E");
+    rl.textContent = `${Math.round(f.morning.prob_fog * 100)}% — fog at any point in the window`;
+    svg.appendChild(rl);
+  }
+
+  // x labels every third hour, plus what the airport actually reported
+  curve.forEach((c, i) => {
+    if (i % 3 !== 0 && i !== curve.length - 1) return;
+    const lab = document.createElementNS(ns, "text");
+    lab.setAttribute("x", x(i)); lab.setAttribute("y", T + ih + 20);
+    lab.setAttribute("text-anchor", i === 0 ? "start" : i === curve.length - 1 ? "end" : "middle");
+    lab.setAttribute("class", "axis");
+    lab.textContent = c.hour;
+    svg.appendChild(lab);
+    if (c.observed_vis_km != null) {
+      const o = document.createElementNS(ns, "text");
+      o.setAttribute("x", x(i)); o.setAttribute("y", T + ih + 36);
+      o.setAttribute("text-anchor", i === 0 ? "start" : i === curve.length - 1 ? "end" : "middle");
+      o.setAttribute("class", "obs");
+      o.textContent = `${c.observed_vis_km} km`;
+      svg.appendChild(o);
+    }
+  });
+  const obsLabel = document.createElementNS(ns, "text");
+  obsLabel.setAttribute("x", L); obsLabel.setAttribute("y", T + ih + 52);
+  obsLabel.setAttribute("class", "obs");
+  obsLabel.textContent = "GREY NUMBERS: WHAT VIDP ACTUALLY REPORTED AT THAT HOUR";
+  svg.appendChild(obsLabel);
+
+  host.appendChild(svg);
+  const threshold = f.morning.threshold;
+  $("#curve-note").textContent =
+    `Dots mark hours at or above the flag threshold (${Math.round(threshold * 100)}%, chosen on training data). ` +
+    `Forecast issued ${f.issue.label}.`;
+}
+
+function renderDepartures(data) {
+  const host = $("#departures");
+  host.innerHTML = "";
+  const head = el("div", "row row--head");
+  ["Departure", "Fog chance", "", "Source"];
+  ["Departure", "Fog chance", "", "Source"].forEach((t) => head.appendChild(el("span", null, t)));
+  host.appendChild(head);
+  data.forecast.departures.forEach((d) => {
+    const row = el("div", "row");
+    row.appendChild(el("span", "row__k", d.time + " IST"));
+    row.appendChild(el("span", "row__v", pct(d.prob) + "%"));
+    const meter = el("span", "meter is-" + (d.prob >= 0.6 ? "hot" : d.prob >= 0.3 ? "warm" : "clear"));
+    const i = el("i");
+    i.style.width = `${Math.max(2, pct(d.prob))}%`;
+    meter.appendChild(i);
+    row.appendChild(meter);
+    row.appendChild(el("span", "tag tag--model", d.source === "model" ? "hourly model" : "3-Decembers archive"));
+    host.appendChild(row);
+  });
+}
+
+function renderOutlook(data) {
+  const host = $("#outlook");
+  host.innerHTML = "";
+  (data.outlook || []).forEach((d) => {
+    const cell = el("div", "day is-" + band(d.prob_fog));
+    const parts = d.label.split(" ");
+    cell.appendChild(el("span", "day__name", parts[0]));
+    cell.appendChild(el("span", "day__date", parts[1] + " " + parts[2]));
+    const word = d.prob_fog >= 0.7 ? "high" : d.prob_fog >= 0.45 ? "elevated" : d.prob_fog >= 0.2 ? "low" : "minimal";
+    cell.appendChild(el("span", "day__word", word));
+    cell.appendChild(el("span", "day__val", "≈" + Math.round(d.prob_fog * 20) * 5 + "%"));
+    host.appendChild(cell);
+  });
+  const o = data.outlook_backtest;
+  $("#outlook-note").textContent = o
+    ? `Outlook model, tested on December 2025 archived forecasts: caught ${o.at_threshold.tp} of ${o.at_threshold.tp + o.at_threshold.fn} fogged mornings, ${o.at_threshold.fp} false alarms, AUC ${o.auc}, Brier ${o.brier} against ${o.test.base_rate} base rate.`
+    : "Outlook model not yet validated.";
+}
+
+function renderBacktest(data) {
+  const b = data.backtest.heads.fog_1000m;
+  const host = $("#backtest-table");
+  host.innerHTML = "";
+  const head = el("div", "row row--head row--backtest");
+  ["Model", "Brier", "AUC", "Precision / recall"].forEach((t) => head.appendChild(el("span", null, t)));
+  host.appendChild(head);
+  const rows = [
+    ["Fogline", b.model],
+    ["Climatology (train base rate)", b.baselines.climatology],
+    ["Persistence (yesterday's morning)", b.baselines.persistence],
+    ["Hand-set dewpoint rule", b.baselines.physics_rule],
+  ];
+  rows.forEach(([name, m], i) => {
+    const row = el("div", "row row--backtest" + (i === 0 ? " is-model" : ""));
+    row.appendChild(el("span", "row__k", name));
+    row.appendChild(el("span", "row__v", String(m.brier)));
+    row.appendChild(el("span", "row__v", String(m.auc)));
+    const pr = m.at_threshold;
+    row.appendChild(el("span", "row__v", `${Math.round(pr.precision * 100)}% / ${Math.round(pr.recall * 100)}%`));
+    host.appendChild(row);
+  });
+
+  const sev = $("#severity");
+  sev.innerHTML = "";
+  b.severity_detection.forEach((s) => {
+    const row = el("div", "sev");
+    row.appendChild(el("span", null, s.band));
+    const bar = el("span", "sev__bar");
+    const i = el("i");
+    i.style.width = `${Math.round(s.detection_rate * 100)}%`;
+    bar.appendChild(i);
+    row.appendChild(bar);
+    row.appendChild(el("span", null, `${s.flagged}/${s.mornings}`));
+    sev.appendChild(row);
+  });
+
+  const rel = $("#reliability");
+  rel.innerHTML = "";
+  b.reliability.forEach((r) => {
+    const row = el("div", "rel2");
+    row.appendChild(el("span", "rel2__bin", `${r.bin} (${r.n})`));
+    const track = el("span", "rel2__track");
+    const pred = el("i", "rel2__tick");
+    pred.style.left = `${r.mean_predicted * 100}%`;
+    const obs = el("i", "rel2__dot");
+    obs.style.left = `${r.observed_rate * 100}%`;
+    track.appendChild(pred);
+    track.appendChild(obs);
+    row.appendChild(track);
+    row.appendChild(el("span", "rel2__nums",
+      `${Math.round(r.mean_predicted * 100)}% → ${Math.round(r.observed_rate * 100)}%`));
+    rel.appendChild(row);
+  });
+
+  const ci = b.model.auc_95ci || [];
+  $("#backtest-note").textContent =
+    `December 2025: ${b.n} mornings, ${b.fog_mornings} with fog (${Math.round(b.base_rate * 100)}%). ` +
+    `Brier ${b.model.brier}, skill ${b.model.brier_skill_vs_climatology >= 0 ? "+" : ""}${b.model.brier_skill_vs_climatology} over climatology, ` +
+    `AUC ${b.model.auc} (95% CI ${ci[0]}–${ci[1]}). ` +
+    `Calibration dots: hollow = predicted, filled = observed, per probability bin.`;
+}
+
+function renderWhy(data) {
+  const host = $("#why");
+  host.innerHTML = "";
+  data.forecast.why.forEach((w) => {
+    const li = el("li");
+    li.appendChild(el("span", "w-label", w.label));
+    li.appendChild(el("span", "w-value", w.value));
+    const dir = el("span", "w-dir" + (w.direction === "raises" ? " up" : ""),
+      `${w.direction} the risk · weight ${w.weight}`);
+    li.appendChild(dir);
+    host.appendChild(li);
+  });
+}
+
+(async function init() {
+  try {
+    const data = await load();
+    renderDecision(data);
+    renderChart(data);
+    renderDepartures(data);
+    renderOutlook(data);
+    renderBacktest(data);
+    renderWhy(data);
+    $("#foot-src").textContent = `issued ${data.forecast.issue.label} · source ${data.forecast.source}`;
+  } catch (err) {
+    $("#verdict").textContent = "Forecast unavailable. The API did not answer: " + err.message;
+    $("#prob-num").textContent = "—";
+  }
+})();

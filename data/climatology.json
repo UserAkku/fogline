@@ -1,0 +1,125 @@
+{
+ "by_local_hour": {
+  "0": {
+   "observations": 110,
+   "fog": 23,
+   "rate": 0.209
+  },
+  "1": {
+   "observations": 112,
+   "fog": 29,
+   "rate": 0.259
+  },
+  "2": {
+   "observations": 110,
+   "fog": 30,
+   "rate": 0.273
+  },
+  "3": {
+   "observations": 110,
+   "fog": 30,
+   "rate": 0.273
+  },
+  "4": {
+   "observations": 108,
+   "fog": 34,
+   "rate": 0.315
+  },
+  "5": {
+   "observations": 109,
+   "fog": 41,
+   "rate": 0.376
+  },
+  "6": {
+   "observations": 107,
+   "fog": 40,
+   "rate": 0.374
+  },
+  "7": {
+   "observations": 111,
+   "fog": 61,
+   "rate": 0.55
+  },
+  "8": {
+   "observations": 111,
+   "fog": 65,
+   "rate": 0.586
+  },
+  "9": {
+   "observations": 109,
+   "fog": 52,
+   "rate": 0.477
+  },
+  "10": {
+   "observations": 109,
+   "fog": 36,
+   "rate": 0.33
+  },
+  "11": {
+   "observations": 109,
+   "fog": 25,
+   "rate": 0.229
+  },
+  "12": {
+   "observations": 110,
+   "fog": 15,
+   "rate": 0.136
+  },
+  "13": {
+   "observations": 109,
+   "fog": 12,
+   "rate": 0.11
+  },
+  "14": {
+   "observations": 112,
+   "fog": 7,
+   "rate": 0.062
+  },
+  "15": {
+   "observations": 110,
+   "fog": 7,
+   "rate": 0.064
+  },
+  "16": {
+   "observations": 110,
+   "fog": 6,
+   "rate": 0.055
+  },
+  "17": {
+   "observations": 110,
+   "fog": 4,
+   "rate": 0.036
+  },
+  "18": {
+   "observations": 110,
+   "fog": 4,
+   "rate": 0.036
+  },
+  "19": {
+   "observations": 110,
+   "fog": 6,
+   "rate": 0.055
+  },
+  "20": {
+   "observations": 109,
+   "fog": 7,
+   "rate": 0.064
+  },
+  "21": {
+   "observations": 110,
+   "fog": 11,
+   "rate": 0.1
+  },
+  "22": {
+   "observations": 109,
+   "fog": 15,
+   "rate": 0.138
+  },
+  "23": {
+   "observations": 111,
+   "fog": 20,
+   "rate": 0.18
+  }
+ },
+ "source": "every December METAR in the archive for VIDP (Dec 2023, 2024, 2025, 2026 to date)"
+}
