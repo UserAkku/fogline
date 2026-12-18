@@ -125,11 +125,11 @@ code{font-family:var(--mono);font-size:.92em;color:var(--fog-dim);background:rgb
 
 /* ---------- outlook ---------- */
 .outlook{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
-.day{border:1px solid var(--line-soft);padding:16px 14px 16px;display:flex;flex-direction:column;gap:9px;background:var(--panel);min-height:150px}
+.day{border:1px solid var(--line-soft);padding:16px 14px 18px;display:flex;flex-direction:column;gap:7px;background:var(--panel);min-height:118px}
 .day__name{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .day__date{font-family:var(--serif);font-size:22px;line-height:1}
 .day__bar{display:none}
-.day__word{font-family:var(--serif);font-size:27px;line-height:1;color:var(--fog);text-transform:lowercase}
+.day__word{font-family:var(--serif);font-size:30px;line-height:1;color:var(--fog);text-transform:lowercase;margin-top:auto}
 .day{gap:8px}
 .day__val{margin-top:2px}
 .day.is-hot .day__bar i{background:var(--signal)}
