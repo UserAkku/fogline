@@ -171,6 +171,43 @@ def _why(model: LogisticModel, feats: dict, limit: int = 4):
     return rows
 
 
+FRESH_MINUTES = 90        # beyond this the live feed is late
+DEAD_MINUTES = 360        # beyond this there is no current forecast at all
+
+
+def data_health(latest: Observation | None, now: dt.datetime, issue_label: str) -> dict:
+    """How much the answer can be trusted right now.
+
+    A forecast built on a dead feed is not a forecast; the page has to say so
+    instead of printing a number that looks live.
+    """
+    if latest is None:
+        return {"state": "unavailable", "age_minutes": None, "last_observation": None,
+                "last_good_issue": issue_label,
+                "note": "No observations available."}
+    age = round((now - latest.ist()).total_seconds() / 60)
+    if age <= FRESH_MINUTES:
+        state = "fresh"
+        note = f"Live feed current: last report {latest.ist():%H:%M} IST."
+    elif age <= DEAD_MINUTES:
+        state = "stale"
+        note = (f"Live feed is late: the last report is {latest.ist():%H:%M} IST, "
+                f"{age // 60} h {age % 60:02d} m ago. This is the last issued forecast, not a current one.")
+    else:
+        state = "unavailable"
+        note = (f"No current forecast: the feed has been down since {latest.ist():%d %b, %H:%M} IST. "
+                f"The last issued forecast is shown for reference.")
+    return {
+        "state": state,
+        "age_minutes": age,
+        "last_observation": latest.ist().isoformat(),
+        "last_good_issue": issue_label,
+        "note": note,
+        "fresh_minutes": FRESH_MINUTES,
+        "dead_minutes": DEAD_MINUTES,
+    }
+
+
 def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None = None,
                    clim: dict | None = None, source: str = "live") -> dict:
     now = now or dt.datetime.now(IST)
@@ -188,6 +225,7 @@ def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None
     lead = round((window_start - issue_local).total_seconds() / 3600, 1)
     return {
         "station": STATION,
+        "health": data_health(latest, now, issue_local.strftime("%d %b, %H:%M IST")),
         "generated_at": now.isoformat(),
         "source": source,
         "issue": {

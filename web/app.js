@@ -32,13 +32,30 @@ function renderDecision(data) {
   $("#target-label").textContent = `${f.target.label} · ${f.target.window}`;
   $("#prob-num").textContent = pct(p);
   $("#prob-num").style.color = p >= 0.7 ? "var(--signal)" : "var(--fog)";
-  $("#verdict").textContent = f.morning.verdict;
+  $("#verdict").textContent = (f.health && f.health.state !== "fresh")
+    ? "On the last issued forecast: " + f.morning.verdict.charAt(0).toLowerCase() + f.morning.verdict.slice(1)
+    : f.morning.verdict;
 
   $("#fact-issue").textContent = f.issue.label;
   $("#fact-lead").textContent = `${f.issue.lead_hours_to_window} h before the window` +
     (f.issue.outside_envelope ? " (outside the validated range)" : "");
   $("#fact-lvp").textContent = f.morning.prob_lvp == null ? "—" :
     `${pct(f.morning.prob_lvp)}% below 550 m`;
+  const health = f.health || { state: "fresh", note: "" };
+  const banner = $("#state-banner");
+  const stamp = $("#prob-stamp");
+  banner.hidden = health.state === "fresh";
+  if (health.state !== "fresh") {
+    banner.textContent = (health.state === "stale" ? "STALE FEED · " : "NO CURRENT FORECAST · ") + (health.note || "");
+    banner.classList.toggle("state--dead", health.state === "unavailable");
+    $("#prob-num").classList.add("is-old");
+    stamp.hidden = false;
+    stamp.textContent = `last issued ${f.issue.label}`;
+  } else {
+    $("#prob-num").classList.remove("is-old");
+    stamp.hidden = true;
+  }
+
   const c = f.current;
   $("#fact-now").textContent = c.vis_km == null ? "no recent report" :
     `${c.vis_km} km vis · ${c.temp_c}°C / ${c.dew_c}°C · ${c.wind_kt} kt`;

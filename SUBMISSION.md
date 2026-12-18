@@ -1,0 +1,76 @@
+# Fogline — Winter Hacks 2026 submission
+
+**Will the fog eat your flight?** A 12–18 hour fog forecast for Delhi IGI (VIDP) that ends in a booking decision instead of a dashboard.
+
+Repo: https://github.com/UserAkku/fogline · Live site: _see deployment status below_
+
+---
+
+## 1. Idea and impact
+
+Delhi's December fog rarely cancels a flight. It delays it for six hours, in a queue you cannot see from the terminal, and the cost lands on a person who booked the 06:00 because it was cheapest. Every existing tool answers "what is the weather". None answers the question a traveller actually has at 16:00 the day before: **which of these two departures is less likely to be eaten?**
+
+Fogline forecasts visibility at the airport for the next morning's 04:00–10:00 departure window, 12–18 hours ahead, and prints one recommendation: 06:00 at 44%, 14:00 at 6% — book the afternoon.
+
+Why this is not an AQI dashboard:
+
+- The output is a decision with a cost attached, not a chart to interpret.
+- The claim is falsifiable and tested against a season the model never saw.
+- The page publishes where the model is wrong, including three false alarms and a live season that runs hotter than the backtest.
+
+Who it helps: anyone flying out of Delhi in December, and the person booking for a family. It also gives a traveller something to say to an airline desk: a probability with a date and a threshold, not a feeling.
+
+## 2. Built on AWS
+
+Every service does a job that would be missing without it. The deployment is a single SAM stack (`infra/template.yaml`) and one command (`./infra/deploy.sh`).
+
+| Service | The job it does |
+|---|---|
+| **EventBridge** | Two schedules: hourly METAR ingest, and the 16:00 IST issue. The schedule is the product — a forecast issued at the wrong hour is just a chart. |
+| **Lambda** (×2) | `ingest` parses METAR and writes observations; `predict` builds features, runs the model, stores the issued forecast and serves the API. Standard library only, so cold starts stay short. |
+| **DynamoDB** | `fogline-observations` (station + timestamp, 45-day TTL) and `fogline-predictions` (station + target date). The predictions table is what makes a later page view show the same number that was issued at 16:00. |
+| **S3** | The raw METAR archive — every report the ingest saw — and the model artifact. The archive is what makes the backtest reproducible instead of a claim. |
+| **API Gateway (HTTP API)** | `/api/forecast`, `/api/backtest`, `/api/health`. |
+| **CloudFront** | Serves the site from a private bucket through an origin access control. |
+
+The demo video shows the API request, the Lambda execution log and the DynamoDB write, not a slide naming AWS.
+
+**Deployment status (update before submitting):** not deployed to AWS at the time of writing. The build was developed and verified locally because the AWS account is being resolved on the user's side (the existing account was closed by AWS in November and the credits route needs a payment method). When the account is live, `./infra/deploy.sh` deploys the stack and prints the site and API URLs, and this line gets replaced with them. If the account is not live by the deadline, this line will say plainly that the deployment is the local/SAM sandbox and the site is not hosted — the rest of the submission does not depend on that.
+
+## 3. Design and usability
+
+The page is one screen of judgement, in the order a traveller needs it:
+
+1. The number, the window it refers to, and the sentence that tells you what to do.
+2. The same route at two departure times, with the recommendation written out.
+3. An hourly curve, with what the airport actually reported at every past hour underneath the forecast.
+4. A seven-morning planning strip, in bands, with the band's held-out hit rate.
+5. The backtest, including what got caught and what got missed.
+6. The four factors that moved this forecast, in plain language.
+
+Design decisions worth naming: no purple gradients and no dashboard chrome; type does the work; the probability is the largest object on the page and the risk colour is the only saturated colour; the state of the data is always visible (a stale feed says so in a banner and dims the number rather than hiding the problem). It works at 1440 and at 390 pixels wide.
+
+## 4. Execution
+
+- **Real data, real model.** Three Decembers of as-reported METAR from the Iowa Environmental Mesonet, plus live reports from the Aviation Weather Center.
+- **No leakage.** Features come from 12:00–16:00 IST the day before; the label from 04:00–10:00 IST on the target morning. The split is by season, never random, and the backtest is METAR-only.
+- **Numbers with baselines.** On December 2025 (31 mornings, never seen): Brier 0.125, skill +0.49 over climatology, AUC 0.934 (95% CI 0.832–0.996), precision 0.84, recall 0.84. Beats persistence (0.161) and a fitted dewpoint screen (0.217). Every morning below 300 m was flagged; 12 of 13 below 550 m; three clear mornings were falsely flagged and are on the page.
+- **Published weaknesses.** The previous morning's visibility adds nothing measurable (AUC 0.934 with or without it) and the repo says so. December 2026 to date runs hot: Brier 0.25, AUC 0.74 on 17 mornings.
+- **Engineering.** 26 unit tests over the parser, the feature window (including a test that a 19:00 fog bank cannot leak into a 16:00 feature vector), the model and the decision logic. Infrastructure as code. One command to train, one to serve, one to deploy.
+- **Failure behaviour.** If the feed dies, the page says how old the last report is, dims the number and calls it the last issued forecast rather than a current one. This is in the demo on purpose.
+
+## 5. Demo video
+
+Under three minutes, shot in one pass, script in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma and lands the recommendation inside the first fifteen seconds, then proves the AWS path with a live request, a Lambda log and a DynamoDB item, then deliberately breaks ingestion to show the stale-state card and the recovery to a fresh published prediction.
+
+---
+
+## What is genuinely new
+
+Fog forecasting is not new; Delhi's fog has been modelled for decades. What is uncommon is the combination: a season-split held-out backtest with confidence intervals and published baselines, a decision rather than a dashboard, and a page that shows its own misses. The honest version is the part that survives a judge asking "how do you know".
+
+## Limits
+
+One airport, one season, 61 training mornings. Radiation fog only; advection and aerosol effects are not modelled directly. It forecasts the airport, not an airline's operations: fog probability is not a delay guarantee. The seven-morning outlook was validated on archived forecast inputs and is a planning aid, not a booking signal. Not affiliated with DIAL, IGI or any airline.
+
+MIT licensed. Data: Iowa Environmental Mesonet, Aviation Weather Center, Open-Meteo.

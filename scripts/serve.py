@@ -39,10 +39,31 @@ def _cached(key: str, builder):
     return value
 
 
+def _feed_down_observations(shift_minutes: int):
+    """Demo switch: pretend the feed died and hand back the last cached reports.
+
+    Used to show the stale-state card on camera without waiting hours for a real
+    outage. Off unless FOGLINE_FEED_DOWN is set.
+    """
+    import datetime as dt
+    import json as _json
+
+    from core.metar import parse
+
+    path = os.path.join(ROOT, "data", "live", "latest.json")
+    rows = _json.load(open(path, encoding="utf-8"))["raw"]
+    shift = dt.timedelta(minutes=shift_minutes)
+    obs = [parse(r["raw"], dt.datetime.fromisoformat(r["ts"]) - shift) for r in rows]
+    return obs, f"cached (feed down, shifted {shift_minutes} min for the demo)"
+
+
 def forecast_payload() -> dict:
     bundle = load_bundle(os.path.join(ROOT, "data", "model"))
     clim = load_climatology(os.path.join(ROOT, "data", "climatology.json"))
-    obs, source = fetch_live(cache_path=os.path.join(ROOT, "data", "live", "latest.json"))
+    if os.environ.get("FOGLINE_FEED_DOWN"):
+        obs, source = _feed_down_observations(int(os.environ.get("FOGLINE_DEMO_SHIFT_MINUTES", "0")))
+    else:
+        obs, source = fetch_live(cache_path=os.path.join(ROOT, "data", "live", "latest.json"))
     forecast = build_forecast(obs, bundle, ist_now(), clim, source)
     backtest = json.load(open(os.path.join(ROOT, "reports", "backtest.json"), encoding="utf-8"))
     outlook = []
