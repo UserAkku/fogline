@@ -56,7 +56,7 @@ Design decisions worth naming: no purple gradients and no dashboard chrome; type
 - **No leakage.** Features come from 12:00–16:00 IST the day before; the label from 04:00–10:00 IST on the target morning. The split is by season, never random, and the backtest is METAR-only.
 - **Numbers with baselines.** On December 2025 (31 mornings, never seen): Brier 0.125, skill +0.49 over climatology, AUC 0.934 (95% CI 0.832–0.996), precision 0.84, recall 0.84. Beats persistence (0.161) and a fitted dewpoint screen (0.217). Every morning below 300 m was flagged; 12 of 13 below 550 m; three clear mornings were falsely flagged and are on the page.
 - **Published weaknesses.** The previous morning's visibility adds nothing measurable (AUC 0.934 with or without it) and the repo says so. December 2026 to date runs hot: Brier 0.25, AUC 0.74 on 17 mornings.
-- **Engineering.** 26 unit tests over the parser, the feature window (including a test that a 19:00 fog bank cannot leak into a 16:00 feature vector), the model and the decision logic. Infrastructure as code. One command to train, one to serve, one to deploy.
+- **Engineering.** 31 unit tests over the parser, the feature window (including a test that a 19:00 fog bank cannot leak into a 16:00 feature vector), the model, the decision logic and both Lambda handlers. Infrastructure as code. One command to train, one to serve, one to deploy.
 - **Failure behaviour.** If the feed dies, the page says how old the last report is, dims the number and calls it the last issued forecast rather than a current one. This is in the demo on purpose.
 
 ## 5. Demo video

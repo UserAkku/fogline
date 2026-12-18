@@ -91,7 +91,7 @@ web/             index.html · styles.css · app.js  (no framework, no build ste
 data/            raw METAR cache · samples.json · model/heads.json · climatology.json
 reports/         backtest.json · outlook-validation.json
 docs/            BACKTEST.md · MODEL_CARD.md · screenshot.png
-tests/           unit tests for the parser, the features, the model and the decision logic
+tests/           unit tests for the parser, the features, the model, the decision logic and both Lambda handlers
 ```
 
 ## Run it
