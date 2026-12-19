@@ -82,6 +82,9 @@ def _store_prediction(forecast: dict) -> bool:
             "health": forecast["health"]["state"],
             "model_version": model_version(),
             "window": forecast["target"]["window"],
+            # The whole issued forecast, not just the headline: a later page
+            # view must show the curve that belongs to the published number.
+            "snapshot": json.dumps(forecast, separators=(",", ":")),
         })
         return True
     except Exception:  # noqa: BLE001
@@ -102,11 +105,15 @@ def _published(forecast: dict):
         if item.get("model_version") != model_version():
             # Written by a different model: recompute instead of trusting it.
             return None
-        return {
-            "prob_fog": float(item["prob_fog"]),
-            "issued_at": item.get("issued_at"),
-            "band": item.get("band"),
-        }
+        raw = item.get("snapshot")
+        if not raw:
+            # Older rows carry only the headline. Without the curve that made
+            # it, serving it would put one computation beside another.
+            return None
+        try:
+            return json.loads(raw)
+        except Exception:  # noqa: BLE001
+            return None
     except Exception:  # noqa: BLE001
         return None
 
@@ -119,10 +126,16 @@ def _forecast():
     forecast = build_forecast(obs, _model(), ist_now(), clim, source="aws")
     published = _published(forecast)
     if published:
-        forecast["morning"]["prob_fog"] = round(published["prob_fog"], 3)
-        forecast["morning"]["band"] = published["band"]
-        forecast["morning"]["published"] = published
-        forecast["source"] = "aws (published issue)"
+        # Return the issued snapshot whole, so the headline and the curve on
+        # the page always come from the same computation. Only the live feed
+        # state and the render time are refreshed.
+        out = dict(published)
+        out["health"] = forecast["health"]
+        out["generated_at"] = forecast["generated_at"]
+        out["source"] = "aws (published issue)"
+        out["published"] = {"issued_at": published.get("issue", {}).get("ts"),
+                            "model_version": model_version()}
+        return out
     return forecast
 
 
