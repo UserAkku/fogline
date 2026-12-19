@@ -1,5 +1,5 @@
 {
- "trained_at": "2026-12-18T04:14:32+00:00",
+ "trained_at": "2026-12-19T11:55:59+00:00",
  "feature_range": {
   "spread_eve": [
    0.0,
@@ -100,9 +100,9 @@
   "dec_day"
  ],
  "thresholds": {
-  "fog_1000m": 0.62,
-  "lvp_550m": 0.28,
-  "hourly_1000m": 0.3,
+  "fog_1000m": 0.5,
+  "lvp_550m": 0.3,
+  "hourly_1000m": 0.27,
   "outlook_1000m": 0.38
  },
  "issue_hour_ist": 16
