@@ -103,12 +103,18 @@ def _morning_min_km(obs: list[Observation], day: dt.date) -> float | None:
 
 def evening_features(obs: list[Observation], prev_day: dt.date, issue_hour: int = ISSUE_HOUR):
     """Everything an observer could read between (issue_hour-4) and issue_hour."""
-    eve = _window(obs, prev_day, issue_hour - 4, issue_hour + 1)
-    eve = [o for o in eve if o.vis_m is not None or o.spread is not None]
-    if len(eve) < 2:
-        return None, None
+    # The issue happens at issue_hour:00 exactly, so the evening window is
+    # [issue_hour - 4, issue_hour) plus the issue_hour:00 report itself. A
+    # 16:30 report belongs to the future of a 16:00 forecast and must not
+    # enter the feature vector.
+    eve = _window(obs, prev_day, issue_hour - 4, issue_hour)
     at_issue = _at_or_before(obs, prev_day, issue_hour)
     if at_issue is None or at_issue.spread is None:
+        return None, None
+    if all(o.ts != at_issue.ts for o in eve):
+        eve = eve + [at_issue]
+    eve = [o for o in eve if o.vis_m is not None or o.spread is not None]
+    if len(eve) < 2:
         return None, None
     spreads = [o.spread for o in eve if o.spread is not None]
     winds = [o.wind_kt for o in eve if o.wind_kt is not None]
