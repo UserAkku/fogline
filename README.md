@@ -25,12 +25,12 @@ Trained on **December 2023 + December 2024** (61 mornings). Tested on **December
 
 | Model | Brier | Brier skill vs climatology | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | **0.114** | **+0.54** | **0.934** | **0.81** | **0.90** |
+| **Fogline, model head** | **0.126** | **+0.49** | **0.934** | **0.78** | **0.95** |
 | Climatology (train base rate) | 0.246 | — | 0.500 | 0.61 | 1.00 |
 | Persistence (yesterday's morning) | 0.161 | — | 0.838 | 0.89 | 0.84 |
 | Hand-set radiation-fog screen | 0.217 | — | 0.789 | 1.00 | 0.58 |
 
-Of the 19 mornings in December 2025 that fogged, the combined headline caught 17. The two it missed and the four mornings it flagged that stayed clear are listed on the page, each with the visibility that morning actually reached.
+This table compares the model head, like for like with the baselines. The headline the page shows is the derived one: Brier 0.114, skill +0.54, precision 0.81, recall 0.90. Of the 19 mornings in December 2025 that fogged, the combined headline caught 17. The two it missed and the four mornings it flagged that stayed clear are listed on the page, each with the visibility that morning actually reached.
 
 The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.106, AUC 0.957, and at its 0.30 threshold it catches 12 of 13 with 3 false alarms.
 
@@ -136,6 +136,8 @@ No proprietary data, no paid APIs, no scraped personal information.
 - **Playwright** (Apache-2.0), used to record the demo video and nothing else; not a runtime dependency.
 - **Google Fonts:** Instrument Serif, Inter and JetBrains Mono, SIL Open Font License 1.1, linked from `web/index.html`.
 - **Data:** Iowa Environmental Mesonet and the Aviation Weather Center data API (public, US Government work); Open-Meteo under CC BY 4.0, attributed above.
+
+The generated `data/samples.json` in this repository predates the last change to the dataset builder. The raw METAR archive and `scripts/build_dataset.py` are both committed, so `make train` regenerates it exactly.
 
 ## What is genuinely new here
 
