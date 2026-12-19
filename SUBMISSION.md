@@ -68,7 +68,7 @@ Design decisions worth naming: no purple gradients and no dashboard chrome; type
 
 ## AI coding tools used
 
-The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author, who read and ran every change. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the judging criteria. No other AI coding tools were used; every library and data source is open or public and credited in the README.
+The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the judging criteria. No other AI coding tools were used; every library and data source is open or public and credited in the README.
 
 ---
 
