@@ -83,16 +83,23 @@ function renderDecision(data) {
   const gap = (a != null && m != null) ? m - a : 0;
   let note = "";
   if (a != null && m != null) {
-    note = gap >= 0.10
-      ? `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. The fog that grounds the morning is usually gone by early afternoon.`
-      : `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. On this forecast the two slots are a wash — the difference is smaller than the model's own error bars.`;
+    // the headline is fog at any point in the window; these two are per departure.
+    const lead = "The number above is fog at any point in the 04:00-10:00 window; these two are per departure. ";
+    if (gap >= 0.10) {
+      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. The fog that grounds the morning is usually gone by early afternoon.`;
+    } else if (gap <= -0.10) {
+      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. On this forecast the morning is the safer of the two.`;
+    } else {
+      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. Both are low on this forecast, and the difference is smaller than the model's own error bars; the ${a <= m ? "afternoon" : "morning"} is the safer of the two.`;
+    }
   }
   $("#compare-note").textContent = note;
   const call = $("#compare-call");
   if (call) {
-    call.textContent = (a != null && m != null && gap >= 0.10)
-      ? "Book the afternoon."
-      : "Book whichever, and watch the 16:00 update.";
+    if (a == null || m == null) call.textContent = "Book whichever, and watch the 16:00 update.";
+    else if (gap >= 0.10) call.textContent = "Book the afternoon.";
+    else if (gap <= -0.10) call.textContent = "Book the morning.";
+    else call.textContent = `Both are low. The ${a <= m ? "afternoon" : "morning"} is the safer of the two.`;
   }
 }
 
