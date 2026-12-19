@@ -8,11 +8,11 @@
  "blocks": [
   {
    "label": "CloudWatch · /aws/lambda/fogline-predict-prod · issue, then request, two seconds apart",
-   "text": "[INFO]\t2026-12-18T23:47:13.540Z\tf2fcfc6f-c46d-4eb2-aa87-186044943064\tissue target=2026-12-19 headline=0.374 band=low peak_hour=0.09 model=225f8aeffd31 stored=True lead_h=12.0\n[INFO]\t2026-12-18T23:47:15.145Z\t5dcaeb20-1573-4940-97e5-311049d3cf01\trequest route=/api/forecast station=VIDP source=aws (published issue) headline=0.374 band=low peak_hour=0.09 obs_age_min=47 model=225f8aeffd31"
+   "text": "[INFO]\t2026-12-19T00:04:57.651Z\t6eeb617f-c09c-4e22-a2dc-578d426d42e3\tissue target=2026-12-19 headline=0.374 band=low peak_hour=0.09 model=225f8aeffd31 stored=True lead_h=12.0\n[INFO]\t2026-12-19T00:04:59.254Z\te0a18882-bfc5-47ea-837e-936981f3dcd2\trequest route=/api/forecast station=VIDP source=aws (published issue) headline=0.374 band=low peak_hour=0.09 obs_age_min=35 model=225f8aeffd31"
   },
   {
-   "label": "Invoke · API Gateway → predict Lambda",
-   "text": "{\"issued\": \"2026-12-18T16:00:00+05:30\", \"target\": \"2026-12-19\", \"prob_fog\": 0.374, \"stored\": true}\n// model_version 225f8aeffd31 — this invoke wrote it to the row and to the log, and the response body does not repeat it"
+   "label": "Response · GET /api/forecast · the morning block and the fingerprint, as returned",
+   "text": "\"morning\": {\"prob_fog\": 0.374, \"method\": \"hourly curve, calibrated, floored at the peak hour\", \"peak_hour\": 0.09, \"prob_lvp\": 0.023, \"band\": \"low\", \"verdict\": \"Mostly clear. Watch the evening update before you lock a seat.\", \"threshold\": 0.62, \"published\": {\"prob_fog\": 0.374, \"issued_at\": \"2026-12-18T16:00:00+05:30\", \"band\": \"low\"}}\n\"model_version\": \"225f8aeffd31\""
   },
   {
    "label": "DynamoDB · fogline-predictions-prod · get-item VIDP / 2026-12-19",
