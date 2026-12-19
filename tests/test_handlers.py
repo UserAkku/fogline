@@ -6,6 +6,7 @@ an environment variable the function cannot live without.
 """
 import datetime as dt
 import importlib
+import json
 import os
 import sys
 import unittest
@@ -150,14 +151,32 @@ class PublishedIssueTests(unittest.TestCase):
             self.assertIsNone(self.mod._published({"station": {"icao": "VIDP"},
                                                    "target": {"date": "2026-12-19"}}))
 
-    def test_a_stored_issue_from_this_model_is_used(self):
+    def test_a_stored_issue_from_this_model_is_used_whole(self):
+        snapshot = {"station": {"icao": "VIDP"},
+                    "target": {"date": "2026-12-19", "window": "04:00-10:00 IST"},
+                    "issue": {"ts": "2026-12-18T16:00:00+05:30"},
+                    "morning": {"prob_fog": 0.42, "band": "elevated"},
+                    "curve": [{"hour": "04:00", "prob": 0.2}]}
+        fake_table = mock.MagicMock()
+        fake_table.get_item.return_value = {"Item": {
+            "prob_fog": "0.42", "issued_at": "2026-12-18T16:00:00+05:30",
+            "band": "elevated", "model_version": self.mod.model_version(),
+            "snapshot": json.dumps(snapshot)}}
+        with mock.patch.object(self.mod, "_pred_table", return_value=fake_table):
+            got = self.mod._published({"station": {"icao": "VIDP"}, "target": {"date": "2026-12-19"}})
+        self.assertEqual(got, snapshot)
+        self.assertEqual(got["curve"][0]["prob"], 0.2)
+
+    def test_a_headline_without_its_curve_is_ignored(self):
+        # Older rows stored only prob_fog and band. Serving that number beside
+        # a freshly computed curve is the contradiction this guards against.
         fake_table = mock.MagicMock()
         fake_table.get_item.return_value = {"Item": {
             "prob_fog": "0.42", "issued_at": "2026-12-18T16:00:00+05:30",
             "band": "elevated", "model_version": self.mod.model_version()}}
         with mock.patch.object(self.mod, "_pred_table", return_value=fake_table):
-            got = self.mod._published({"station": {"icao": "VIDP"}, "target": {"date": "2026-12-19"}})
-        self.assertEqual(got["prob_fog"], 0.42)
+            self.assertIsNone(self.mod._published({"station": {"icao": "VIDP"},
+                                                   "target": {"date": "2026-12-19"}}))
 
     def test_the_stored_issue_carries_the_version(self):
         fake_table = mock.MagicMock()
