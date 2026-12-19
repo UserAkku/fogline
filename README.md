@@ -141,6 +141,6 @@ Fog forecasting is not new and Delhi's fog has been modelled for decades. What i
 
 ## Built with AI coding tools
 
-The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author, who read and ran every change. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the event's judging criteria. No other AI coding tools were used. Every library, dataset and data source is listed above, and all of them are open or public.
+The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the event's judging criteria. No other AI coding tools were used. Every library, dataset and data source is listed above, and all of them are open or public.
 
 MIT licensed. Built for Winter Hacks 2026 (Bharat Builds Tour, AWS Builder Center).
