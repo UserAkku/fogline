@@ -13,7 +13,7 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Question | Answer it gives |
 |---|---|
 | Will the morning be fogged in? | One probability, calibrated, with the operating threshold shown |
-| Which of two departures is safer? | 06:00 at 44% against 14:00 at 6% — "book the afternoon" |
+| Which of two departures is safer? | 06:00 at 100% against 14:00 at 6% — "book the afternoon" |
 | When will it be worst? | An hourly curve from 18:00 to 12:00, with what the airport actually reported at each past hour |
 | Is next week bad? | Seven mornings from a second model, trained and validated on archived forecast inputs |
 | Why this number? | The four terms that moved it most, in plain language |
@@ -32,7 +32,7 @@ Trained on **December 2023 + December 2024** (61 mornings). Tested on **December
 
 Of the 13 mornings in December 2025 that went below 550 m, the model flagged 12. Of the seven that went below 200 m — the mornings that actually wreck a schedule — it flagged all seven. It also flagged three clear mornings, and the page says so.
 
-The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC 0.962, 12 of 13 caught, one false alarm.
+The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC 0.962, and at its 0.28 threshold it catches 12 of 13 with 3 false alarms.
 
 Everything above is regenerated from `reports/backtest.json` by `make backtest`; the long form is in [`docs/BACKTEST.md`](docs/BACKTEST.md).
 
@@ -43,7 +43,7 @@ Everything above is regenerated from `reports/backtest.json` by `make backtest`;
 | December 2025 (held out) | 31 | 19 | 0.112 | 0.939 | 81% | 17 of 19 |
 | December 2026 to date | 17 | 7 | 0.242 | 0.743 | 58% | 7 of 7 |
 
-When it said 70% or more this month, fog arrived on 6 of 9 mornings against a mean predicted 83% — it is running hot. Three of the four false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
+When it said 70% or more this month, fog arrived on 5 of 8 mornings against a mean predicted 92% — it is running hot. Four of the five false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
 
 ### What is honest about it
 

@@ -10,13 +10,13 @@ Repo: https://github.com/UserAkku/fogline · Live site: _see deployment status b
 
 Delhi's December fog rarely cancels a flight. It delays it for six hours, in a queue you cannot see from the terminal, and the cost lands on a person who booked the 06:00 because it was cheapest. Every existing tool answers "what is the weather". None answers the question a traveller actually has at 16:00 the day before: **which of these two departures is less likely to be eaten?**
 
-Fogline forecasts visibility at the airport for the next morning's 04:00–10:00 departure window, 12–18 hours ahead, and prints one recommendation: 06:00 at 44%, 14:00 at 6% — book the afternoon.
+Fogline forecasts visibility at the airport for the next morning's 04:00–10:00 departure window, 12–18 hours ahead, and prints one recommendation: on the replay morning, 06:00 at 100% against 14:00 at 6%, book the afternoon.
 
 Why this is not an AQI dashboard:
 
 - The output is a decision with a cost attached, not a chart to interpret.
 - The claim is falsifiable and tested against a season the model never saw.
-- The page publishes where the model is wrong, including three false alarms and a live season that runs hotter than the backtest.
+- The page publishes where the model is wrong, including four false alarms on the held-out season, five this season, and a live season that runs hotter than the backtest.
 
 Who it helps: anyone flying out of Delhi in December, and the person booking for a family. It also gives a traveller something to say to an airline desk: a probability with a date and a threshold, not a feeling.
 
@@ -35,7 +35,7 @@ Every service does a job that would be missing without it. The deployment is a s
 
 The demo video shows the API request, the Lambda execution log and the DynamoDB write, not a slide naming AWS.
 
-**Deployment status (update before submitting):** not deployed to AWS at the time of writing. The build was developed and verified locally because the AWS account is being resolved on the user's side (the existing account was closed by AWS in November and the credits route needs a payment method). When the account is live, `./infra/deploy.sh` deploys the stack and prints the site and API URLs, and this line gets replaced with them. If the account is not live by the deadline, this line will say plainly that the deployment is the local/SAM sandbox and the site is not hosted — the rest of the submission does not depend on that.
+**Deployed:** stack live in `ap-south-1` on account 916521377893, deployed from this repo with `./infra/deploy.sh`. Site: http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com · API: https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast. The site is plain HTTP because S3 website hosting is what serves it; CloudFront is not in the deployed path (see the table above). The video's AWS beat is this stack, not a local run.
 
 ## 3. Design and usability
 
@@ -54,17 +54,17 @@ Design decisions worth naming: no purple gradients and no dashboard chrome; type
 
 - **Real data, real model.** Three Decembers of as-reported METAR from the Iowa Environmental Mesonet, plus live reports from the Aviation Weather Center.
 - **No leakage.** Features come from 12:00–16:00 IST the day before; the label from 04:00–10:00 IST on the target morning. The split is by season, never random, and the backtest is METAR-only.
-- **Numbers with baselines, held-out season first.** December 2025 (31 mornings, never seen): Brier 0.112, skill +0.54 over climatology, AUC 0.939, precision 0.81, recall 0.90. Beats persistence (0.161) and a fitted dewpoint screen (0.217). Every morning below 300 m was flagged; 12 of 13 below 550 m; three clear mornings were falsely flagged and are on the page.
-- **And this season, stated next to it rather than buried.** December 2026 to date: 17 mornings, 7 fogged, Brier 0.242, AUC 0.743. It caught all seven fogged mornings and raised five false alarms. When it said 70% or more, fog arrived on 6 of 9 mornings against a mean predicted 83% — the model is running hot this month, and a judge can check that against today's METAR rather than take the held-out season on trust.
+- **Numbers with baselines, held-out season first.** December 2025 (31 mornings, never seen): Brier 0.112, skill +0.54 over climatology, AUC 0.939, precision 0.81, recall 0.90. Beats persistence (0.161) and a fitted dewpoint screen (0.217). The hourly head at its 0.62 threshold, which is what the severity rows use, flags 8 of 8 mornings below 300 m, 13 of 13 below 550 m, 3 of 6 in the 550 to 1,000 m band, and 3 of 12 clear mornings. The derived headline's four false alarms are listed on the page with the visibility each morning actually reached.
+- **And this season, stated next to it rather than buried.** December 2026 to date: 17 mornings, 7 fogged, Brier 0.242, AUC 0.743. It caught all seven fogged mornings and raised five false alarms. When it said 70% or more, fog arrived on 5 of 8 mornings against a mean predicted 92% — the model is running hot this month, and a judge can check that against today's METAR rather than take the held-out season on trust.
 - **The headline and the curve cannot contradict each other.** The window probability is derived from the hourly curve rather than from a second model: the hours are combined, the combination is calibrated once on the training seasons, and the result is floored at the most likely single hour. An earlier build had two heads trained on different labels, and on 19 December they disagreed by a factor of six — a window probability of 53% over a curve that never passed 9%, which is arithmetically impossible. That build is not the one deployed.
-- **Diagnosis, not a cosmetic fix.** Three of this season's four false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity around 1,000 m. The rest is calibration drift: the 70%+ band delivered 67% against 83% predicted. The right fix is recalibration on a full season at season end, not on 17 mornings and not a lower threshold to make today's number look better. For the record, the same features scored against a 1,500 m label give Brier 0.083 / AUC 0.935 on December 2025 and 0.125 / 0.970 on December 2026 — which is exactly why changing the label after seeing the season would be threshold shopping, so the product keeps the standard 1,000 m fog definition.
+- **Diagnosis, not a cosmetic fix.** Four of this season's five false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity around 1,000 m. The rest is calibration drift: the 70%+ band delivered 63% against 92% predicted. The right fix is recalibration on a full season at season end, not on 17 mornings and not a lower threshold to make today's number look better. For the record, the same features scored against a 1,500 m label give Brier 0.083 / AUC 0.935 on December 2025 and 0.125 / 0.970 on December 2026 — which is exactly why changing the label after seeing the season would be threshold shopping, so the product keeps the standard 1,000 m fog definition.
 - **Published weakness in the feature set.** The previous morning's visibility adds nothing measurable (AUC 0.934 with or without it) and the repo says so.
-- **Engineering.** 31 unit tests over the parser, the feature window (including a test that a 19:00 fog bank cannot leak into a 16:00 feature vector), the model, the decision logic and both Lambda handlers. Infrastructure as code. One command to train, one to serve, one to deploy.
-- **Failure behaviour.** If the feed dies, the page says how old the last report is, dims the number and calls it the last issued forecast rather than a current one. This is in the demo on purpose.
+- **Engineering.** 39 unit tests over the parser, the feature window (including a test that a 19:00 fog bank cannot leak into a 16:00 feature vector), the model, the decision logic and both Lambda handlers. Infrastructure as code. One command to train, one to serve, one to deploy.
+- **Failure behaviour.** If the feed dies, the page says how old the last report is, dims the number and calls it the last issued forecast rather than a current one. It is built and tested, and it is not in the demo cut.
 
 ## 5. Demo video
 
-Under three minutes, shot in one pass, script in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma and lands the recommendation inside the first fifteen seconds, then proves the AWS path with a live request, a Lambda log and a DynamoDB item, then deliberately breaks ingestion to show the stale-state card and the recovery to a fresh published prediction.
+2 minutes 34 seconds, shot in one pass, narrated, shot list in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma, with the replay disclosed on screen for the whole opening shot, and the answer is legible at twelve seconds (the voice lands it at eighteen). It then proves the AWS path on the deployed stack: the live API response, the CloudWatch issue and request lines, and the DynamoDB item, all carrying the same model fingerprint. It closes on the deployed site and the repo. The stale-feed state exists in the product and is described above, but it is not in this cut.
 
 ---
 

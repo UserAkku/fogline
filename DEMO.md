@@ -1,102 +1,102 @@
-# Fogline — three-minute demo, shot list
+# Fogline — demo, shot list for the cut that exists
 
-Recorded in one pass. Two screens: the site in a browser, and a terminal for the AWS beats. Target 2:50.
+The recorded video is `fogline-demo-final.mp4`, 2:34, one pass, narrated. This file describes that cut, so a re-record reproduces it instead of inventing a new one.
 
-**Hard rules from the event:** the video has to show someone *using* the product and has to show AWS doing the work. So the AWS beats are on screen with real output, not a slide naming services.
+**Hard rules from the event:** the video has to show someone *using* the product and has to show AWS doing the work. So the AWS beat is on screen with real output, not a slide naming services.
+
+Two sources, and the video says which is which on screen:
+
+- **0:00 – 1:56** is the archived replay, served locally with `FOGLINE_DEMO_AT=2025-12-14T16:30:00 FOGLINE_DEMO_SOURCE=raw`. That gives a complete past morning, the issue of 14 December 2025 for the morning of 15 December 2025, which is a season the model never saw. The opening caption states the replay and holds it for the whole shot.
+- **1:56 – 2:34** is the deployed stack in `ap-south-1`: the live API response, the CloudWatch lines, the DynamoDB item, and the deployed page.
 
 ---
 
 ## Before you hit record
 
-- Deployed stack is live (`./infra/deploy.sh` prints the site and API URLs). Tab 1: the site. Tab 2: a terminal with `AWS_REGION` set and the stack name in a variable.
+- The replay server is up: `FOGLINE_DEMO_AT=2025-12-14T16:30:00 FOGLINE_DEMO_SOURCE=raw python3 scripts/serve.py --port 8200`.
+- The stack is live and its URLs are in `web/config.js`. The AWS beat takes `--api-url` and `--live-url` from there.
+- Narration timings are in `video/vo-timings.json`; `video/record.py --timings` makes each caption hold for its own clip plus 0.35 s, so the picture waits for the voice.
+- The AWS beat text is `video/aws-panel.json`, verbatim output only. Nothing typed by hand goes in it.
 - Browser zoom 110%, one window, no other tabs, notifications off.
-- Have the failing-ingest switch ready: `FOGLINE_FEED_DOWN=1` is the local demo switch; against the deployed stack, disable the EventBridge rule (`aws events disable-rule --name <ingest rule>`) or point the function at a bad station id. Whichever you use, say what you are doing.
-- A real boarding pass or departure board on screen at 0:00 if you have one; otherwise the compare panel alone carries it.
 
 ---
 
-## 0:00 – 0:08 · The dilemma
+## 0:00 – 0:10 · The dilemma, with the replay disclosed
 
-**On screen:** the top of the page, then a cut to the compare panel: `06:00 — 44%`, `14:00 — 6%`.
+**On screen:** the top of the page, then the compare panel: `06:00 — 100%`, `14:00 — 6%`. Caption, held for the whole shot: `Replay: the issue of 14 December 2025, for the morning of 15 December 2025.`
 
-**Say:** "Same route. Same price. One of these mornings gets eaten by fog. Which one do you book?"
+**Say:** "Replay: the issue of 14 December 2025, for the morning of 15 December 2025."
 
-Do not explain the product yet. The viewer should feel the decision before they know what it is.
+## 0:10 – 0:18 · The stake
 
-## 0:08 – 0:15 · The recommendation
+**On screen:** the compare panel and the decision card.
 
-**On screen:** the compare panel and the line **"Book the afternoon."** Hold it.
+**Say:** "Same route. Same price. One of these mornings gets eaten by fog."
 
-**Say:** "Fogline says the afternoon, and it says it twelve to eighteen hours before the airport knows."
+## 0:18 – 0:25 · The recommendation
 
-The recommendation must land inside fifteen seconds. Everything after this is proof.
+**On screen:** the decision card and **Book the afternoon.** The answer is legible on screen at twelve seconds; the voice lands it here.
 
-## 0:15 – 0:38 · What it actually is
+**Say:** "06:00 or 14:00? Fogline says the afternoon, twelve hours before the airport knows."
 
-**On screen:** scroll to the decision card. Point at the label: `FRIDAY 18 DECEMBER · 04:00–10:00 IST`, then the number, then `ISSUED 17 DEC, 16:00 IST · 12 h before the window`.
+## 0:25 – 0:40 · What it actually is
 
-**Say:** "One probability, for the morning departure window at IGI, issued at four in the afternoon the day before. Not a weather app — a booking decision with a timestamp on it."
+**On screen:** `MONDAY 15 DECEMBER · 04:00–10:00 IST`, the number, `ISSUED 14 Dec, 15:30 IST`, `LEAD TIME 12.5 h before the window`, and the current airport report.
 
-## 0:38 – 1:05 · The curve, and what the airport really did
+**Say:** "One probability, for the morning departure window at IGI, issued at four in the afternoon the day before. Not a weather app, a booking decision with a timestamp on it. And what the airport is reporting right now."
 
-**On screen:** the hourly chart. Point at the dotted line (`83% — fog at any point in the window`), then the grey numbers under the axis (`2.7 km`, `1.8 km`) — what VIDP actually reported at those hours.
+## 0:40 – 1:11 · The curve, and what the airport really did
 
-**Say:** "Hour by hour, so you can see when it closes in and when it lifts. The grey numbers underneath are the real METAR reports — that is the model being checked on screen, every hour."
+**On screen:** the hourly chart. Point at the dotted line (the window number, fog at any point, not at one hour), then the grey numbers under the axis, which are what VIDP actually reported at those hours.
 
-## 1:05 – 1:25 · Why this number
+**Say:** "Hour by hour, so you can see when it closes in and when it lifts. The grey numbers are what VIDP actually reported at those hours. The dotted line is the window number: fog at any point, not at one hour."
 
-**On screen:** the four factor cards. Read two of them out.
+## 1:11 – 1:41 · Does it work, both seasons
 
-**Say:** "It is a calibrated logistic regression, so every probability decomposes. Tonight the moistening rate after noon and the length of the night push the risk up; the calm evening hours and the low dewpoint pull it back. No black box, no invented confidence."
+**On screen:** the backtest panel. Point at `0.1123` held out, then `0.2423` for this season, then the baselines row, the severity rows and the calibration table.
 
-## 1:25 – 1:50 · Does it work
+**Say:** "Held out: December 2025, a season the model never saw, Brier 0.112. And this season, misses included: 0.242. It caught all seven fogged mornings. Every morning below 200 metres was flagged, and the false alarms are printed too."
 
-**On screen:** the backtest panel. Point at `7/7` under 0–200 m, `12 of 13` below 550 m, and the three false alarms in the 1000 m row. Then the baselines row.
+Numbers the panel shows, all from `reports/backtest.json`:
 
-**Say:** "Trained on December twenty-three and twenty-four, tested on December twenty-five, a season it never saw. Every morning below three hundred metres was flagged; twelve of the thirteen below five-fifty; three clear mornings were falsely flagged and they are printed right here. It beats climatology and persistence on Brier score, and the confidence intervals are on the page."
+- Held out, the derived headline: 31 mornings, Brier 0.1123, AUC 0.939, 17 of 19 caught, 4 false alarms.
+- This season to date: 17 mornings, Brier 0.2423, AUC 0.743, 7 of 7 caught, 5 false alarms.
+- The hourly head at its 0.62 threshold, which is what the severity rows and the baselines table use: Brier 0.1246, AUC 0.934, 84% / 84%. Severity: 8 of 8 below 300 m, 13 of 13 below 550 m, 3 of 6 in the 550 to 1,000 m band, and 3 of 12 clear mornings flagged.
 
-## 1:50 – 2:15 · AWS, doing the work
+## 1:41 – 1:56 · Why this number
 
-**On screen (terminal):** the live request, then the log, then the item.
+**On screen:** the factor cards. Read two of them out.
 
-```
-curl -s "$API/api/forecast" | jq '{target: .forecast.target.label, p: .forecast.morning.prob_fog, health: .forecast.health.state}'
-aws logs tail "/aws/lambda/fogline-predict-prod" --since 10m --format short
-aws dynamodb get-item --table-name fogline-predictions-prod \
-  --key '{"station":{"S":"VIDP"},"target_date":{"S":"2026-12-19"}}'
-```
+**Say:** "It is a calibrated logistic regression, so every probability decomposes. Moistening rate, night length, wind, dewpoint. No black box, no invented confidence."
 
-**Say:** "That request hit API Gateway, ran the predict Lambda, and read the observations the hourly EventBridge ingest wrote to DynamoDB. The forecast itself is stored, so the number you see at eight in the evening is the same number that was issued at four."
+## 1:56 – 2:12 · AWS, doing the work
 
-Show the EventBridge rule (`aws events list-rules`) for two seconds: "hourly ingest, and the sixteen-hundred issue."
+**On screen:** the terminal panel, drawn over the live API response, with the API URL in the corner. Three blocks, all verbatim:
 
-## 2:15 – 2:40 · The failure beat
+1. `CloudWatch · /aws/lambda/fogline-predict-prod`, the issue line and the request line two seconds apart.
+2. `Response · GET /api/forecast`, the morning block and the root `model_version`.
+3. `DynamoDB · fogline-predictions-prod`, the stored item for VIDP / 2026-12-19.
 
-**On screen:** trigger the failure (disable the ingest rule, or start the local server with `FOGLINE_FEED_DOWN=1 FOGLINE_DEMO_SHIFT_MINUTES=200`). Reload the page.
+**Say:** "The deployed API: API Gateway, the predict Lambda, reading what the hourly ingest wrote to DynamoDB. Same code, same model artifact, running in ap-south-1."
 
-Point at the banner: **"Live feed is late: the last report is 03:40 IST, 3 h 35 m ago. This is the last issued forecast, not a current one."** and the dimmed number with `LAST ISSUED 17 DEC, 15:40 IST`.
+The three blocks carry the same `model_version`, so the log line, the response and the row can be matched by eye.
 
-**Say:** "Any weather product can print a number. This one knows when it has stopped being true. The feed is dead, so the page says how dead, dims the number, and refuses to call it current."
+## 2:12 – 2:34 · The deployed site, and the close
 
-Then restore (enable the rule / restart without the switch), reload, and show the banner gone and a fresh published prediction.
+**On screen:** the deployed site on tonight's issue: `37%`, `06:00 — 8%`, `14:00 — 6%`.
 
-**Say:** "Feed back, forecast republished, same page."
-
-## 2:40 – 2:50 · Close
-
-**On screen:** the hero. Repo URL in the corner.
-
-**Say:** "Fogline doesn't change the weather. It changes which flight you book. The repo, the backtest and every number on this page are public."
+**Say:** "The same page, deployed, on tonight's issue: risk is low, and the two departures are a wash. Fogline doesn't change the weather. It changes which flight you book. github.com/UserAkku/fogline, the backtest, the model and every number on this page are public."
 
 ---
 
 ## What must be visible to satisfy the rules
 
-- [ ] Someone using the product (the click-through and the scroll are the use)
-- [ ] AWS named *and* shown working: API request → Lambda log → DynamoDB item
-- [ ] The site is the deployed one, not a local file (`https://` in the address bar)
-- [ ] Under three minutes total
+- [x] Someone using the product (the click-through and the scroll are the use)
+- [x] AWS named *and* shown working: CloudWatch lines, the live API response, the DynamoDB item
+- [x] The deployed site, at its real URL (`fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com`)
+- [x] The replay disclosed on screen for the whole opening shot
+- [x] Under three minutes (2:34)
 
-## If the deployment is not live by Sunday
+## What this cut does not contain
 
-Record the same script against the local server, and say it in the first thirty seconds: "this is running locally, the stack deploys with one command, here is SAM building it" — then show `./infra/deploy.sh` running. Do not let the viewer discover it themselves.
+The stale-feed beat (feed down, banner, dimmed number, recovery) was in an earlier shot list and is not in this cut: there is no narration line for it. If it goes back in, it needs its own line and a re-record, and it belongs after the deployed-site beat so the viewer has already seen the number working normally.
