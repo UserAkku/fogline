@@ -13,6 +13,7 @@ import os
 
 import logging
 
+from core.fingerprint import model_version as _fingerprint
 from core.forecast import build_forecast, load_bundle, load_climatology
 from core.ingest import ist_now
 from core.outlook import build_outlook
@@ -31,15 +32,7 @@ def model_version() -> str:
     Without this, a stored prediction outlives the model that made it and the
     API keeps serving yesterday's number with today's code.
     """
-    import hashlib
-
-    digest = hashlib.sha256()
-    for name in ("heads.json", "window_calibration.json", "meta.json"):
-        path = os.path.join(ROOT, "data", "model", name)
-        if os.path.exists(path):
-            with open(path, "rb") as fh:
-                digest.update(fh.read())
-    return digest.hexdigest()[:12]
+    return _fingerprint(ROOT)
 
 
 def _model():
@@ -183,6 +176,7 @@ def handler(event, context):  # noqa: ARG001
         )
         return _json(200, {
             "forecast": forecast,
+            "model_version": model_version(),
             "outlook": outlook,
             "outlook_backtest": backtest["heads"].get("outlook_1000m"),
             "backtest": backtest,
@@ -208,4 +202,5 @@ def handler(event, context):  # noqa: ARG001
         model_version(), stored, forecast["issue"]["lead_hours_to_window"],
     )
     return {"issued": forecast["issue"]["ts"], "target": forecast["target"]["date"],
-            "prob_fog": forecast["morning"]["prob_fog"], "stored": stored}
+            "prob_fog": forecast["morning"]["prob_fog"], "stored": stored,
+            "model_version": model_version()}

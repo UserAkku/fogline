@@ -26,7 +26,7 @@ Dewpoint spread at issue, its evening minimum, the moistening rate after noon, t
 
 ## How the headline is produced
 
-`P(fog at some point in the window)` is `1 - prod(1 - p_hour)` over the 04:00-10:00 hours from the hourly head, Platt-calibrated once on the training seasons, then floored at the most likely single hour so it can never fall below its own curve. The separate window head is kept as a cross-check (`prob_window_model` in the API payload) and is no longer the number on the page, because the two could disagree in a way that was arithmetically impossible.
+`P(fog at some point in the window)` is `1 - prod(1 - p_hour)` over the 04:00-10:00 hours from the hourly head, Platt-calibrated once on the training seasons, then floored at the most likely single hour so it can never fall below its own curve. The separate window head is still computed as an internal cross-check but is no longer serialised to the client: it is not the number on the page, and shipping it beside the real headline invited exactly the misreading it caused, where the two disagreed in a way that was arithmetically impossible. The payload carries `model_version`, a fingerprint of the model artifacts, so any number served can be matched to the model that produced it.
 
 ## Performance (December 2025, held out, for the number shown)
 

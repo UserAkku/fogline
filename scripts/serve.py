@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from core.fingerprint import model_version  # noqa: E402
 from core.forecast import build_forecast, load_bundle, load_climatology  # noqa: E402
 from core.ingest import fetch_live, ist_now  # noqa: E402
 from core.outlook import build_outlook  # noqa: E402
@@ -114,6 +115,7 @@ def forecast_payload() -> dict:
         forecast["outlook_error"] = str(exc)
     return {
         "forecast": forecast,
+        "model_version": model_version(ROOT),
         "outlook": outlook,
         "outlook_backtest": backtest["heads"].get("outlook_1000m"),
         "backtest": backtest,

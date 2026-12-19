@@ -286,7 +286,6 @@ def build_forecast(obs: list[Observation], bundle: dict, now: dt.datetime | None
         },
         "morning": {
             "prob_fog": round(morning_prob, 3),
-            "prob_window_model": round(model_prob, 3),
             "method": headline_method,
             "peak_hour": max((c["prob"] for c in curve
                               if c["ts"][:10] == target.isoformat()
