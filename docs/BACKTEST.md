@@ -1,6 +1,6 @@
 # Fogline backtest
 
-Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Environmental Mesonet, as-reported METAR for VIDP (Delhi IGI).
+Generated 2026-12-19T11:55:59+00:00 from `reports/backtest.json`. Data: Iowa Environmental Mesonet, as-reported METAR for VIDP (Delhi IGI).
 
 - Train: December 2023, 2024 (61 mornings)
 - Test: December 2025 (31 mornings), never seen in training
@@ -13,7 +13,7 @@ Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Env
 
 | Model | Brier | Brier skill | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | 0.1246 | 0.493 | 0.934 | 0.842 | 0.842 |
+| **Fogline** | 0.1259 | 0.488 | 0.934 | 0.783 | 0.947 |
 | climatology | 0.2457 | — | 0.5 | 0.613 | 1.0 |
 | persistence | 0.1613 | — | 0.838 | 0.889 | 0.842 |
 | physics_rule | 0.2165 | — | 0.789 | 1.0 | 0.579 |
@@ -25,18 +25,18 @@ Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Env
 | 0-200 m | 7 | 7 | 1.0 |
 | 200-300 m | 1 | 1 | 1.0 |
 | 300-550 m | 5 | 5 | 1.0 |
-| 550-1000 m | 6 | 3 | 0.5 |
-| 1000 m and above | 12 | 3 | 0.25 |
+| 550-1000 m | 6 | 5 | 0.833 |
+| 1000 m and above | 12 | 5 | 0.417 |
 
 **Reliability**
 
 | Predicted bin | n | Mean predicted | Observed rate |
 |---|---|---|---|
 | 0-20% | 1 | 0.001 | 0.0 |
-| 20-40% | 2 | 0.27 | 0.0 |
-| 40-60% | 8 | 0.479 | 0.25 |
-| 60-80% | 3 | 0.646 | 0.333 |
-| 80-100% | 17 | 0.944 | 0.941 |
+| 20-40% | 2 | 0.275 | 0.0 |
+| 40-60% | 8 | 0.475 | 0.25 |
+| 60-80% | 3 | 0.66 | 0.333 |
+| 80-100% | 17 | 0.942 | 0.941 |
 
 ## low-visibility procedures: visibility below 550 m
 
@@ -44,7 +44,7 @@ Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Env
 
 | Model | Brier | Brier skill | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | 0.1038 | 0.613 | 0.962 | 0.8 | 0.923 |
+| **Fogline** | 0.1056 | 0.606 | 0.957 | 0.8 | 0.923 |
 | climatology | 0.2682 | — | 0.5 | 0.0 | 0.0 |
 | persistence | 0.1613 | — | 0.829 | 0.833 | 0.769 |
 | physics_rule | 0.1132 | — | 0.857 | 0.909 | 0.769 |
@@ -63,10 +63,10 @@ Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Env
 
 | Predicted bin | n | Mean predicted | Observed rate |
 |---|---|---|---|
-| 0-20% | 15 | 0.063 | 0.0 |
-| 20-40% | 3 | 0.297 | 0.333 |
-| 40-60% | 6 | 0.507 | 1.0 |
-| 60-80% | 7 | 0.716 | 0.857 |
+| 0-20% | 15 | 0.065 | 0.0 |
+| 20-40% | 3 | 0.283 | 0.333 |
+| 40-60% | 6 | 0.517 | 1.0 |
+| 60-80% | 7 | 0.69 | 0.857 |
 
 ## hourly fog probability (visibility below 1,000 m at that hour)
 
@@ -74,52 +74,34 @@ Generated 2026-12-18T04:14:32+00:00 from `reports/backtest.json`. Data: Iowa Env
 
 | Model | Brier | Brier skill | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | 0.1036 | 0.588 | 0.937 | 0.852 | 0.886 |
+| **Fogline** | 0.1021 | 0.594 | 0.937 | 0.836 | 0.903 |
 
 **Reliability**
 
 | Predicted bin | n | Mean predicted | Observed rate |
 |---|---|---|---|
-| 0-20% | 202 | 0.041 | 0.074 |
-| 20-40% | 31 | 0.296 | 0.452 |
-| 40-60% | 28 | 0.51 | 0.714 |
-| 60-80% | 29 | 0.724 | 0.862 |
-| 80-100% | 112 | 0.94 | 0.902 |
+| 0-20% | 200 | 0.041 | 0.065 |
+| 20-40% | 32 | 0.291 | 0.469 |
+| 40-60% | 27 | 0.505 | 0.741 |
+| 60-80% | 30 | 0.718 | 0.867 |
+| 80-100% | 113 | 0.938 | 0.894 |
 
 **Skill by lead time**
 
 | Lead time | n | Brier | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| 6-10h after issue | 62 | 0.1081 | 0.954 | 0.909 | 0.833 |
-| 10-14h after issue | 123 | 0.0896 | 0.952 | 0.873 | 0.906 |
-| 14-18h after issue | 124 | 0.0807 | 0.949 | 0.913 | 0.955 |
-| 18-23h after issue | 93 | 0.1496 | 0.886 | 0.667 | 0.75 |
-
-## seven-morning outlook, run on archived Open-Meteo forecast inputs
-
-31 scored mornings, 19 fogged, base rate 0.613.
-
-| Model | Brier | Brier skill | AUC | Precision | Recall |
-|---|---|---|---|---|---|
-| **Fogline** | 0.1038 | 0.578 | 0.961 | 0.783 | 0.947 |
-
-**Reliability**
-
-| Predicted bin | n | Mean predicted | Observed rate |
-|---|---|---|---|
-| 0-20% | 5 | 0.12 | 0.2 |
-| 20-40% | 3 | 0.353 | 0.0 |
-| 40-60% | 2 | 0.489 | 0.0 |
-| 60-80% | 5 | 0.715 | 0.4 |
-| 80-100% | 16 | 0.939 | 1.0 |
+| 6-10h after issue | 62 | 0.1058 | 0.958 | 0.909 | 0.833 |
+| 10-14h after issue | 123 | 0.0873 | 0.954 | 0.862 | 0.943 |
+| 14-18h after issue | 124 | 0.0807 | 0.95 | 0.875 | 0.955 |
+| 18-23h after issue | 93 | 0.1478 | 0.889 | 0.676 | 0.781 |
 
 ## What each block of features earns
 
 | Feature block | Features | Brier | AUC |
 |---|---|---|---|
 | persistence_only | 1 | 0.2238 | 0.862 |
-| physics_only | 14 | 0.1195 | 0.934 |
-| full | 15 | 0.1246 | 0.934 |
+| physics_only | 14 | 0.1221 | 0.934 |
+| full | 15 | 0.1259 | 0.934 |
 
 The difference between the full model and the physics-only variant is inside the bootstrap confidence interval, so this repo does not claim persistence helps. The pre-registered feature set was kept.
 
@@ -127,8 +109,8 @@ The difference between the full model and the physics-only variant is inside the
 
 | Issue hour | Head | Brier | AUC | Brier skill |
 |---|---|---|---|---|
-| 18:00 IST | fog_1000m | 0.1228 | 0.93 | 0.5 |
-| 18:00 IST | lvp_550m | 0.1606 | 0.923 | 0.401 |
+| 18:00 IST | fog_1000m | 0.1177 | 0.93 | 0.521 |
+| 18:00 IST | lvp_550m | 0.1599 | 0.923 | 0.404 |
 
 ## Coefficients (standardised)
 
@@ -136,38 +118,38 @@ The difference between the full model and the physics-only variant is inside the
 
 | Feature | Weight |
 |---|---|
-| vis_eve_km | -1.559 |
-| impaired_eve | 1.015 |
-| calm_frac | 0.661 |
-| night_hours | 0.599 |
-| cloud_base_eve | 0.47 |
-| dewp_eve | 0.435 |
-| spread_trend | 0.407 |
-| spread_eve | -0.329 |
+| vis_eve_km | -1.536 |
+| impaired_eve | 1.022 |
+| calm_frac | 0.649 |
+| night_hours | 0.612 |
+| cloud_base_eve | 0.453 |
+| dewp_eve | 0.341 |
+| spread_trend | 0.334 |
 | dec_day | 0.321 |
-| wind_max_eve | -0.297 |
-| wind_eve | 0.275 |
-| cloud_oktas_eve | 0.113 |
-| prev_morning_km | -0.099 |
-| spread_min_eve | 0.076 |
-| temp_eve | 0.002 |
+| spread_min_eve | -0.26 |
+| spread_eve | -0.217 |
+| wind_max_eve | -0.171 |
+| wind_eve | 0.16 |
+| cloud_oktas_eve | 0.094 |
+| prev_morning_km | -0.09 |
+| temp_eve | 0.088 |
 
 **lvp_550m**
 
 | Feature | Weight |
 |---|---|
-| prev_morning_km | -0.931 |
-| vis_eve_km | -0.818 |
-| wind_eve | -0.808 |
-| temp_eve | 0.722 |
-| dewp_eve | 0.638 |
-| dec_day | 0.621 |
-| spread_trend | 0.612 |
-| night_hours | 0.525 |
-| calm_frac | 0.323 |
-| impaired_eve | 0.315 |
-| cloud_oktas_eve | 0.307 |
-| cloud_base_eve | 0.261 |
-| spread_min_eve | -0.24 |
-| spread_eve | -0.137 |
-| wind_max_eve | 0.09 |
+| wind_eve | -0.987 |
+| prev_morning_km | -0.942 |
+| vis_eve_km | -0.773 |
+| temp_eve | 0.67 |
+| dewp_eve | 0.642 |
+| dec_day | 0.639 |
+| spread_trend | 0.595 |
+| night_hours | 0.477 |
+| impaired_eve | 0.278 |
+| cloud_oktas_eve | 0.27 |
+| cloud_base_eve | 0.248 |
+| spread_eve | -0.165 |
+| spread_min_eve | -0.153 |
+| calm_frac | 0.069 |
+| wind_max_eve | -0.015 |
