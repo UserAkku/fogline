@@ -30,6 +30,21 @@ class DatasetTests(unittest.TestCase):
         # a 19:00 fog bank must not leak into the 16:00 feature vector
         self.assertNotEqual(feats["vis_eve_km"], 0.4)
 
+    def test_a_1630_report_cannot_enter_a_1600_forecast(self):
+        # Regression: the evening window used to run to 16:59, so a 16:30
+        # observation fed a forecast issued at 16:00. That is future data.
+        day = dt.date(2025, 12, 15)
+        base = series("2025-12-15", {12: 2000, 14: 1800, 15: 1700, 16: 1500})
+        later = series("2025-12-15", {16: 900})
+        # 16:30 IST, same hour, after the issue minute
+        ts = dt.datetime(2025, 12, 15, 16, 30, tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30)))
+        raw = f"VIDP {ts.astimezone(dt.timezone.utc):%d%H%M}Z 2700{4:02d}KT 0900 BR NSC 18/09 Q1015 NOSIG"
+        later = [parse(raw, ts.astimezone(dt.timezone.utc))]
+        with_later = evening_features(base + later, day, 16)
+        without = evening_features(base, day, 16)
+        self.assertEqual(with_later[0], without[0])
+        self.assertEqual(with_later[1].ist().minute, 0)
+
     def test_label_uses_the_morning_window_only(self):
         obs = series("2025-12-14", {12: 2000, 14: 1800, 16: 1500})
         obs += series("2025-12-15", {2: 5000, 5: 300, 6: 200, 7: 400, 9: 800, 13: 5000})
