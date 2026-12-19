@@ -1,0 +1,22 @@
+{
+ "head": "Deployed · ap-south-1 · the issue of 18 Dec 16:00 IST, for the morning of 19 Dec",
+ "url": "https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast",
+ "highlight": [
+  "225f8aeffd31",
+  "0.374"
+ ],
+ "blocks": [
+  {
+   "label": "CloudWatch · /aws/lambda/fogline-predict-prod · issue, then request, two seconds apart",
+   "text": "[INFO]\t2026-12-18T23:47:13.540Z\tf2fcfc6f-c46d-4eb2-aa87-186044943064\tissue target=2026-12-19 headline=0.374 band=low peak_hour=0.09 model=225f8aeffd31 stored=True lead_h=12.0\n[INFO]\t2026-12-18T23:47:15.145Z\t5dcaeb20-1573-4940-97e5-311049d3cf01\trequest route=/api/forecast station=VIDP source=aws (published issue) headline=0.374 band=low peak_hour=0.09 obs_age_min=47 model=225f8aeffd31"
+  },
+  {
+   "label": "Invoke · API Gateway → predict Lambda",
+   "text": "{\"issued\": \"2026-12-18T16:00:00+05:30\", \"target\": \"2026-12-19\", \"prob_fog\": 0.374, \"stored\": true}\n// model_version 225f8aeffd31 — this invoke wrote it to the row and to the log, and the response body does not repeat it"
+  },
+  {
+   "label": "DynamoDB · fogline-predictions-prod · get-item VIDP / 2026-12-19",
+   "text": "window 04:00-10:00 IST\nissued_at 2026-12-18T16:00:00+05:30\nhealth fresh\nlead_hours 12.0\nprob_lvp 0.023\nband low\nstation VIDP\nprob_fog 0.374\nmodel_version 225f8aeffd31\ntarget_date 2026-12-19"
+  }
+ ]
+}

@@ -86,6 +86,83 @@ def point(page, selector, dx=0, dy=0):
         page.mouse.move(box[0], box[1], steps=18)
 
 
+def inject_panel(page, data):
+    """A terminal panel with the real AWS output, in place of a raw JSON dump."""
+    page.evaluate(
+        """(data) => {
+            const old = document.getElementById('fg-term');
+            if (old) old.remove();
+            const wrap = document.createElement('div');
+            wrap.id = 'fg-term';
+            Object.assign(wrap.style, {
+                position: 'fixed', left: '0', right: '0', top: '0', bottom: '0', zIndex: 99990,
+                background: '#0A0B0C', padding: '56px 76px 104px', display: 'flex',
+                flexDirection: 'column', gap: '24px', overflow: 'hidden', boxSizing: 'border-box'
+            });
+            const head = document.createElement('div');
+            head.textContent = data.head || '';
+            Object.assign(head.style, { position: 'absolute', left: '76px', top: '44px',
+                font: '400 11px/1 ui-monospace, monospace',
+                letterSpacing: '.18em', textTransform: 'uppercase', color: '#6E7A80' });
+            wrap.appendChild(head);
+            const body = document.createElement('div');
+            Object.assign(body.style, { display: 'flex', flexDirection: 'column',
+                justifyContent: 'center', gap: '24px', flex: '1 1 auto', minHeight: '0' });
+            wrap.appendChild(body);
+            (data.blocks || []).forEach((b) => {
+                const blk = document.createElement('div');
+                Object.assign(blk.style, { borderLeft: '2px solid rgba(228,87,46,.55)', paddingLeft: '18px' });
+                const lab = document.createElement('div');
+                lab.textContent = b.label;
+                Object.assign(lab.style, { font: '400 11px/1 ui-monospace, monospace',
+                    letterSpacing: '.16em', textTransform: 'uppercase', color: '#E4572E', marginBottom: '9px' });
+                const txt = document.createElement('div');
+                // The tokens a judge should match by eye get the accent colour.
+                // The tokens a judge should match by eye get the accent colour.
+                const marks = (data.highlight || []).filter(Boolean);
+                let pieces = [{ t: b.text, hit: false }];
+                marks.forEach((m) => {
+                    const next = [];
+                    pieces.forEach((p) => {
+                        if (p.hit) { next.push(p); return; }
+                        p.t.split(m).forEach((seg, i) => {
+                            if (i > 0) next.push({ t: m, hit: true });
+                            if (seg) next.push({ t: seg, hit: false });
+                        });
+                    });
+                    pieces = next;
+                });
+                pieces.forEach((p) => {
+                    const span = document.createElement('span');
+                    span.textContent = p.t;
+                    if (p.hit) span.style.color = '#E4572E';
+                    txt.appendChild(span);
+                });
+                Object.assign(txt.style, { color: '#D6DBDD', whiteSpace: 'pre-wrap', wordBreak: 'break-word', tabSize: '2' });
+                blk.appendChild(lab); blk.appendChild(txt);
+                body.appendChild(blk);
+            });
+            document.body.appendChild(wrap);
+            const chip = document.createElement('div');
+            chip.textContent = data.url || '';
+            Object.assign(chip.style, { position: 'fixed', right: '28px', bottom: '112px', zIndex: 99991,
+                font: '400 12px/1 ui-monospace, monospace', color: '#9AA5AA',
+                background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.09)',
+                padding: '9px 12px', borderRadius: '3px' });
+            document.body.appendChild(chip);
+            // Readable first: shrink only until the three blocks fit the frame.
+            let fs = 17;
+            const fits = () => body.scrollHeight <= body.clientHeight + 4;
+            wrap.style.font = '400 17px/1.55 ui-monospace, monospace';
+            while (!fits() && fs > 11.5) {
+                fs -= 0.5;
+                wrap.style.font = '400 ' + fs + 'px/1.55 ui-monospace, monospace';
+            }
+        }""",
+        data,
+    )
+
+
 CAPTIONS: list[dict] = []
 T0 = [0.0]
 TIMINGS: list[float] = []
@@ -108,7 +185,7 @@ def caption(page, text, hold=0.0):
         CAPTIONS.append({"start": round(start, 2), "end": round(end, 2), "text": text})
 
 
-def build(page, url, api_url=None, live_url=None, limit=None):
+def build(page, url, api_url=None, live_url=None, limit=None, aws_panel=None):
     """The shot list from DEMO.md, in order, with the narration as captions."""
     t0 = time.time()
 
@@ -185,8 +262,11 @@ def build(page, url, api_url=None, live_url=None, limit=None):
     if api_url:
         page.goto(api_url, wait_until="domcontentloaded")
         page.evaluate(CURSOR_JS)
+        if aws_panel:
+            inject_panel(page, aws_panel)
+        else:
+            page.evaluate("window.scrollBy(0, 260)")
         caption(page, "The deployed API: API Gateway, the predict Lambda, reading what the hourly ingest wrote to DynamoDB.", 6.0)
-        page.evaluate("window.scrollBy(0, 260)")
         caption(page, "Same code, same model artifact, running in ap-south-1.", 4.0)
 
     # 2:35 the deployed site, tonight's issue
@@ -215,6 +295,7 @@ def main() -> None:
     ap.add_argument("--out", default="/downloads/fogline-demo.webm")
     ap.add_argument("--api-url", default=None, help="deployed API URL for the AWS beat")
     ap.add_argument("--live-url", default=None, help="deployed site URL for the closing beat")
+    ap.add_argument("--aws-panel", default=None, help="JSON with the real AWS outputs for the deployed-API beat")
     ap.add_argument("--timings", default=None, help="JSON list of narration durations, one per caption")
     ap.add_argument("--seconds", type=float, default=None, help="stop after N seconds (dry runs)")
     args = ap.parse_args()
@@ -224,6 +305,8 @@ def main() -> None:
 
         TIMINGS.extend(float(x) for x in _json.load(open(args.timings, encoding="utf-8")))
         print(f"narration durations loaded: {len(TIMINGS)} clips, {sum(TIMINGS):.1f} s")
+
+    aws_panel = json.load(open(args.aws_panel, encoding="utf-8")) if args.aws_panel else None
 
     out_dir = os.path.dirname(os.path.abspath(args.out))
     os.makedirs(out_dir, exist_ok=True)
@@ -237,7 +320,7 @@ def main() -> None:
                                   record_video_size={"width": 1600, "height": 900})
         page = ctx.new_page()
         page.on("console", lambda m: None)
-        build(page, args.url, args.api_url, args.live_url, args.seconds)
+        build(page, args.url, args.api_url, args.live_url, args.seconds, aws_panel)
         page.evaluate("window.__fgCaption('')")
         page.wait_for_timeout(600)
         video = page.video
