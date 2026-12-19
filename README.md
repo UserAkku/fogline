@@ -25,14 +25,14 @@ Trained on **December 2023 + December 2024** (61 mornings). Tested on **December
 
 | Model | Brier | Brier skill vs climatology | AUC | Precision | Recall |
 |---|---|---|---|---|---|
-| **Fogline** | **0.112** | **+0.54** | **0.939** | **0.81** | **0.90** |
+| **Fogline** | **0.114** | **+0.54** | **0.934** | **0.81** | **0.90** |
 | Climatology (train base rate) | 0.246 | — | 0.500 | 0.61 | 1.00 |
 | Persistence (yesterday's morning) | 0.161 | — | 0.838 | 0.89 | 0.84 |
 | Hand-set radiation-fog screen | 0.217 | — | 0.789 | 1.00 | 0.58 |
 
-Of the 13 mornings in December 2025 that went below 550 m, the model flagged 12. Of the seven that went below 200 m — the mornings that actually wreck a schedule — it flagged all seven. It also flagged three clear mornings, and the page says so.
+Of the 19 mornings in December 2025 that fogged, the combined headline caught 17. The two it missed and the four mornings it flagged that stayed clear are listed on the page, each with the visibility that morning actually reached.
 
-The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.104, AUC 0.962, and at its 0.28 threshold it catches 12 of 13 with 3 false alarms.
+The headline is not a separate model: it is the hourly curve combined over the window (`1 - prod(1 - p_hour)`), calibrated once on the training seasons, and floored at the most likely single hour so it can never sit below its own curve. A second head predicts low-visibility procedures (below 550 m): Brier 0.106, AUC 0.957, and at its 0.30 threshold it catches 12 of 13 with 3 false alarms.
 
 Everything above is regenerated from `reports/backtest.json` by `make backtest`; the long form is in [`docs/BACKTEST.md`](docs/BACKTEST.md).
 
@@ -40,17 +40,18 @@ Everything above is regenerated from `reports/backtest.json` by `make backtest`;
 
 | Season | Mornings | Fogged | Brier | AUC | Flags that were right | Caught |
 |---|---|---|---|---|---|---|
-| December 2025 (held out) | 31 | 19 | 0.112 | 0.939 | 81% | 17 of 19 |
-| December 2026 to date | 17 | 7 | 0.242 | 0.743 | 58% | 7 of 7 |
+| December 2025 (held out) | 31 | 19 | 0.114 | 0.934 | 81% | 17 of 19 |
+| December 2026 to date | 17 | 7 | 0.233 | 0.771 | 64% | 7 of 7 |
 
-When it said 70% or more this month, fog arrived on 5 of 8 mornings against a mean predicted 92% — it is running hot. Four of the five false alarms stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
+This month it flagged 11 mornings: all 7 that fogged, and 4 that did not. Three of those four stopped at 1.0–1.1 km, right at the line, so part of the gap is threshold sensitivity and part is calibration drift; the fourth reached 1.7 km. Two of the four were issued above 97%, which is the top band being overconfident rather than a coin flip. The fix is recalibration on a full season at season end, not on 17 mornings and not a lowered threshold. The same features against a 1,500 m label score Brier 0.083 / AUC 0.935 (Dec 2025) and 0.125 / 0.970 (Dec 2026), which is why the product keeps the standard 1,000 m fog definition instead of shopping for a kinder threshold.
 
 ### What is honest about it
 
+- **Leakage, and what it cost.** Until 19 December the evening feature window ran to 16:59, so a 16:30 report could feed a forecast issued at 16:00. That is future data and it was ours. The window now ends at 16:00 sharp, with a regression test that a 16:30 observation cannot change the feature vector. Retraining on the strict cutoff moved December 2025 from Brier 0.112 to 0.114 and this season from 0.242 to 0.233, with the same 17 of 19 mornings caught. Every number on this page is from the corrected run.
 - **No TAF leakage.** Every feature is something an observer could have read at 16:00 IST. The backtest is METAR-only.
 - **No accuracy theatre.** A 61% base rate makes "90% accurate" meaningless, so the repo reports Brier skill, AUC with a bootstrap interval, precision and recall at an operating threshold chosen on training data only.
 - **Ablations are published, including the one that failed.** The previous morning's visibility adds nothing measurable (AUC 0.934 with or without it); the repo keeps the pre-registered feature set and says so.
-- **The live season runs hotter than the backtest, and the page says so first.** See the table above: 0.249 Brier on this month against 0.125 held out, with the misses named in `reports/backtest.json` under `holdout_2026`. A model that only reports its best season is a brochure.
+- **The live season runs hotter than the backtest, and the page says so first.** See the table above: 0.233 Brier on this month against 0.114 held out, with the misses named in `reports/backtest.json` under `holdout_2026`. A model that only reports its best season is a brochure.
 - **It forecasts the airport, not your airline.** Fog probability is not a delay guarantee.
 
 ## How it works
@@ -124,9 +125,17 @@ Needs the AWS CLI and the SAM CLI. It builds the stack, publishes the site to S3
 ## Data
 
 - **METAR history and live reports:** Iowa Environmental Mesonet (`mesonet.agron.iastate.edu`) and the Aviation Weather Center data API (`aviationweather.gov`), both free and public.
-- **Outlook inputs:** Open-Meteo forecast and historical-forecast APIs, free for non-commercial use.
+- **Outlook inputs:** Open-Meteo forecast and historical-forecast APIs (https://open-meteo.com/), used under CC BY 4.0 (https://open-meteo.com/en/license). The outlook model reads their archived forecast fields and aggregates them into the evening feature vector; the data itself is unmodified.
 
 No proprietary data, no paid APIs, no scraped personal information.
+
+## Third-party components
+
+- **numpy** (BSD-3-Clause), training only.
+- **AWS SAM CLI and boto3** (Apache-2.0), build and deploy.
+- **Playwright** (Apache-2.0), used to record the demo video and nothing else; not a runtime dependency.
+- **Google Fonts:** Instrument Serif, Inter and JetBrains Mono, SIL Open Font License 1.1, linked from `web/index.html`.
+- **Data:** Iowa Environmental Mesonet and the Aviation Weather Center data API (public, US Government work); Open-Meteo under CC BY 4.0, attributed above.
 
 ## What is genuinely new here
 
