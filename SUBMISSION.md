@@ -2,7 +2,7 @@
 
 **Will the fog eat your flight?** A 12–18 hour fog forecast for Delhi IGI (VIDP) that ends in a booking decision instead of a dashboard.
 
-Repo: https://github.com/UserAkku/fogline · Live site: _see deployment status below_
+Repo: https://github.com/UserAkku/fogline · Live site: http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com · Demo video (2:35, unlisted): https://youtu.be/I8PiLjLbomA
 
 ---
 
@@ -65,6 +65,10 @@ Design decisions worth naming: no purple gradients and no dashboard chrome; type
 ## 5. Demo video
 
 2 minutes 34 seconds, shot in one pass, narrated, shot list in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma, with the replay disclosed on screen for the whole opening shot, and the answer is legible at twelve seconds (the voice lands it at eighteen). It then proves the AWS path on the deployed stack: the live API response, the CloudWatch issue and request lines, and the DynamoDB item, all carrying the same model fingerprint. It closes on the deployed site and the repo. The stale-feed state exists in the product and is described above, but it is not in this cut.
+
+## AI coding tools used
+
+The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author, who read and ran every change. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the judging criteria. No other AI coding tools were used; every library and data source is open or public and credited in the README.
 
 ---
 
