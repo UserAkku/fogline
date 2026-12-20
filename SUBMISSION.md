@@ -2,7 +2,7 @@
 
 **Will the fog eat your flight?** A 12–18 hour fog forecast for Delhi IGI (VIDP) that ends in a booking decision instead of a dashboard.
 
-Repo: https://github.com/UserAkku/fogline · Live site: http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com · Demo video (2:34, unlisted): https://youtu.be/I8PiLjLbomA
+Repo: https://github.com/UserAkku/fogline · Live site: https://fogline.akhileshkumar.in · Demo video (2:34, unlisted): https://youtu.be/I8PiLjLbomA
 
 ---
 
@@ -31,11 +31,11 @@ Every service does a job that would be missing without it. The deployment is a s
 | **DynamoDB** | `fogline-observations` (station + timestamp, 45-day TTL) and `fogline-predictions` (station + target date). The predictions table is what makes a later page view show the same number that was issued at 16:00. |
 | **S3** | The raw METAR archive — every report the ingest saw — and the model artifact. The archive is what makes the backtest reproducible instead of a claim. |
 | **API Gateway (HTTP API)** | `/api/forecast`, `/api/backtest`, `/api/health`. |
-| **S3 static website hosting** | Serves the site. CloudFront is deliberately not in the deployed path: the account was still in verification, and CloudFront refuses new distributions until it clears. The CloudFront template is kept on a `cloudfront-https` branch and switching is one deploy. |
+| **S3 static website hosting** | Still the origin: the bucket serves the site. CloudFront sits in front of that S3 website endpoint and terminates TLS, so the page opens over HTTPS at https://fogline.akhileshkumar.in on any device, with a free ACM wildcard certificate for *.akhileshkumar.in. Plain HTTP redirects to HTTPS. |
 
 The demo video shows the API request, the Lambda execution log and the DynamoDB write, not a slide naming AWS.
 
-**Deployed:** stack live in `ap-south-1` on account 916521377893, deployed from this repo with `./infra/deploy.sh`. Site: http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com · API: https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast. The site is plain HTTP because S3 website hosting is what serves it; CloudFront is not in the deployed path (see the table above). The video's AWS beat is this stack, not a local run.
+**Deployed:** stack live in `ap-south-1` on account 916521377893, deployed from this repo with `./infra/deploy.sh`. Site: https://fogline.akhileshkumar.in — CloudFront terminating TLS in front of the S3 website origin at fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com · API: https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast. The video's AWS beat is this stack, not a local run.
 
 ## 3. Design and usability
 

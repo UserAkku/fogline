@@ -4,7 +4,7 @@
 
 [![Licence](https://img.shields.io/badge/licence-MIT-111111?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-41%20passing-111111?style=flat-square)](#run-it)
-[![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com)
+[![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](https://fogline.akhileshkumar.in)
 [![Demo](https://img.shields.io/badge/demo-2%3A34%20on%20YouTube-111111?style=flat-square)](https://youtu.be/I8PiLjLbomA)
 
 Delhi's December fog does not cancel flights. It delays them for six hours, in a queue you cannot see from the terminal. Fogline forecasts the one thing a traveller can still change: which departure to book.
@@ -101,7 +101,7 @@ IEM METAR archive ────────┘                                   
 
 EventBridge (16:00 IST) ─► Lambda predict ─► model ─► DynamoDB (issued forecast)
                                    │
-API Gateway ─► Lambda predict ─────┴─► JSON ─► the site on S3 website hosting
+API Gateway ─► Lambda predict ─────┴─► JSON ─► the site on S3 website hosting, fronted by CloudFront
 ```
 
 | Service | What it actually does here |
@@ -111,7 +111,7 @@ API Gateway ─► Lambda predict ─────┴─► JSON ─► the site 
 | **DynamoDB** | Observations keyed by station + timestamp with a 45-day TTL, and issued forecasts keyed by station + target date so a later page view reads the same number. |
 | **S3** | The raw METAR archive (every report the ingest saw) and the model artifact. The archive is what makes the backtest reproducible. |
 | **API Gateway (HTTP API)** | `/api/forecast`, `/api/backtest`, `/api/health`. |
-| **S3 website hosting** | Serves the site itself. CloudFront is not in the deployed path: the account was still in verification, so new distributions were refused. The HTTPS variant is kept on the `cloudfront-https` branch for when that clears. |
+| **S3 website hosting** | Still the origin: the bucket serves the site, and CloudFront terminates TLS in front of that S3 website endpoint. The page opens over HTTPS at `https://fogline.akhileshkumar.in` on any device, with a free ACM wildcard certificate for `*.akhileshkumar.in`, and plain HTTP redirects to HTTPS. CloudFront caches the static files for five minutes; the forecast number itself is fetched live from the API, which sends `no-store`. |
 
 Deployment is one command: `./infra/deploy.sh` (SAM). Everything runs locally too — `make train && make serve` — with no AWS account, which is how it was developed.
 
