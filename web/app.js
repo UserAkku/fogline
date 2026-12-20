@@ -322,6 +322,7 @@ function renderSeasons(data) {
     n: heldSrc ? heldSrc.n : b.n,
     fog: heldSrc ? heldSrc.fog_mornings : b.fog_mornings,
     pr: heldSrc ? heldSrc.at_threshold : b.model.at_threshold,
+    false_alarms: heldSrc ? heldSrc.false_alarms : null,
   };
   const live = (d && d.holdout_2026) || b.holdout_2026;
   const cards = [held];
@@ -331,6 +332,7 @@ function renderSeasons(data) {
       note: "every morning so far, misses included",
       brier: live.brier, auc: live.auc,
       n: live.n, fog: live.fog_mornings, pr: live.at_threshold, live: true,
+      false_alarms: live.false_alarms || null,
     });
   }
   cards.forEach((c) => {
@@ -357,10 +359,18 @@ function renderSeasons(data) {
       card.appendChild(el("p", "season__extra",
         `When it said 70%+, fog arrived on ${live.high_band.fogged} of ${live.high_band.n} mornings (it meant ${Math.round(live.high_band.mean_predicted * 100)}%).`));
     }
-    if (c.live && live.false_alarms && live.false_alarms.length) {
-      const near = live.false_alarms.filter((f) => f.observed_min_km <= 1.1).length;
+    if (c.false_alarms && c.false_alarms.length) {
+      const near = c.false_alarms.filter((f) => f.observed_min_km <= 1.1).length;
       card.appendChild(el("p", "season__extra",
-        `${near} of the ${live.false_alarms.length} false alarms stopped at 1.0-1.1 km, right at the line.`));
+        `${near} of the ${c.false_alarms.length} false alarms stopped at 1.0-1.1 km, right at the line.`));
+      const day = (iso) => {
+        const [, m, d] = iso.split("-");
+        return `${Number(d)} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m) - 1]}`;
+      };
+      const list = c.false_alarms
+        .map((f) => `${day(f.date)} ${f.observed_min_km} km (said ${Math.round(f.prob * 100)}%)`)
+        .join(" · ");
+      card.appendChild(el("p", "season__extra", `Flagged, stayed clear: ${list}.`));
     }
     host.appendChild(card);
   });
@@ -469,7 +479,7 @@ function guard(name, fn) {
   } catch (err) {
     console.error("fogline: forecast request failed", err);
     $("#prob-num").textContent = "—";
-    $("#verdict").textContent = "No forecast available right now. The last issued forecast is still on the backtest panel below.";
+    $("#verdict").textContent = "No forecast available right now: the forecast API did not answer. Reload the page to try again; the model, the backtest and the numbers are in the repository.";
     $("#target-label").textContent = "forecast unavailable";
     return;
   }
