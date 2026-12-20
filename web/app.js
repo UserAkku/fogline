@@ -210,7 +210,7 @@ function renderChart(data) {
     dot.setAttribute("r", 3.4); dot.setAttribute("fill", "#EDF0F1");
     svg.appendChild(dot);
     const tag = document.createElementNS(ns, "text");
-    tag.setAttribute("x", px); tag.setAttribute("y", narrow ? py - 12 : py + 20);
+    tag.setAttribute("x", px); tag.setAttribute("y", py - 12);
     tag.setAttribute("text-anchor", "middle");
     tag.setAttribute("class", "obs");
     tag.textContent = `worst hour ${peak.hour} · ${Math.round(peak.prob * 100)}%`;
