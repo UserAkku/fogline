@@ -169,6 +169,7 @@ class PublishedIssueTests(unittest.TestCase):
     """A stored issue must not outlive the model that produced it."""
 
     def setUp(self):
+        self.now = dt.datetime.now(IST)
         os.environ.setdefault("OBS_TABLE", "test-observations")
         self.mod = importlib.import_module("services.predict.handler")
 
@@ -196,6 +197,22 @@ class PublishedIssueTests(unittest.TestCase):
             got = self.mod._published({"station": {"icao": "VIDP"}, "target": {"date": "2026-12-19"}})
         self.assertEqual(got, snapshot)
         self.assertEqual(got["curve"][0]["prob"], 0.2)
+
+    def test_a_published_issue_still_shows_the_airport_now(self):
+        """The issued number is frozen; the "now at the airport" panel is not."""
+        snapshot = {"station": {"icao": "VIDP"},
+                    "target": {"date": "2026-12-19", "window": "04:00-10:00 IST"},
+                    "issue": {"ts": "2026-12-18T16:00:00+05:30"},
+                    "morning": {"prob_fog": 0.42, "band": "elevated"},
+                    "current": {"label": "15:00 IST", "vis_km": 1.2},
+                    "curve": [{"hour": "04:00", "prob": 0.2}]}
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(self.now)), \
+             mock.patch.object(self.mod, "build_outlook", return_value=[]), \
+             mock.patch.object(self.mod, "_published", return_value=snapshot):
+            res = self.mod.handler({"rawPath": "/api/forecast"}, None)
+        body = json.loads(res["body"])["forecast"]
+        self.assertEqual(body["morning"]["prob_fog"], 0.42)
+        self.assertNotEqual(body["current"]["label"], "15:00 IST")
 
     def test_a_headline_without_its_curve_is_ignored(self):
         # Older rows stored only prob_fog and band. Serving that number beside
