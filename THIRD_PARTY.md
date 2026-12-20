@@ -4,7 +4,7 @@ Fogline is MIT licensed (see `LICENSE`). Everything it depends on, and where it 
 
 ## Runtime dependencies
 
-None. Both Lambda handlers and the whole of `core/` use the Python standard library only, so the deployment package carries no third-party code.
+None at inference. Both Lambda handlers and everything they import use the Python standard library only, so the deployment package carries no third-party code. Training is the exception: `scripts/train.py`, `scripts/derive_window.py` and the four tests that cover the trainer need NumPy, which `make setup` installs.
 
 ## Build, training and recording
 
