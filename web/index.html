@@ -33,46 +33,48 @@
     <p class="lede">Delhi's December fog does not cancel flights. It delays them for six hours, in a queue you cannot see from the terminal. This is a forecast for the one thing you can still change: <span>which departure you book.</span></p>
   </section>
 
-  <section class="decision" id="decision" aria-live="polite">
-    <div class="decision__main">
-      <p class="state" id="state-banner" hidden></p>
-      <p class="label" id="target-label">loading</p>
-      <div class="prob">
-        <span class="prob__num" id="prob-num">—</span><span class="prob__pct">%</span>
+  <section class="answer" id="answer" aria-live="polite">
+    <p class="label" id="target-label">loading</p>
+    <p class="state" id="state-banner" hidden></p>
+    <div class="answer__body">
+      <div class="answer__num">
+        <div class="prob">
+          <span class="prob__num" id="prob-num">—</span><span class="prob__pct">%</span>
+        </div>
+        <p class="prob__stamp" id="prob-stamp" hidden></p>
       </div>
-      <p class="prob__stamp" id="prob-stamp" hidden></p>
-      <p class="prob__caption">chance of fog — visibility below 1,000 m — at some point in the window</p>
-      <p class="verdict" id="verdict"></p>
-      <dl class="facts">
-        <div><dt id="fact-issue-k">Issued</dt><dd id="fact-issue">—</dd></div>
-        <div><dt>Lead time</dt><dd id="fact-lead">—</dd></div>
-        <div><dt>Low-visibility risk</dt><dd id="fact-lvp">—</dd></div>
-        <div><dt>Now at the airport</dt><dd id="fact-now">—</dd></div>
-      </dl>
+      <div class="answer__say">
+        <p class="answer__what">Chance of fog <em>at the airport</em>, at some point between <strong>04:00 and 10:00</strong> tomorrow morning. It is not the chance your flight is cancelled.</p>
+        <p class="verdict" id="verdict"></p>
+        <p class="answer__plain" id="answer-plain"></p>
+      </div>
     </div>
-    <aside class="decision__side">
-      <p class="label">Same route, two departures</p>
-      <div id="compare" class="compare"></div>
-      <p class="compare__note" id="compare-note"></p>
-      <p class="compare__call" id="compare-call"></p>
-    </aside>
+    <dl class="facts">
+      <div><dt id="fact-issue-k">Forecast made</dt><dd id="fact-issue">—</dd></div>
+      <div><dt>Lead time</dt><dd id="fact-lead">—</dd></div>
+      <div><dt>Dense fog, below 550 m</dt><dd id="fact-lvp">—</dd></div>
+      <div><dt>Airport right now</dt><dd id="fact-now">—</dd></div>
+    </dl>
+    <p class="cadence">The forecast is issued once a day at 16:00 IST, the evening before the morning it covers. Until that issue exists, this page recomputes from the observations it has.</p>
+    <p class="scope">One airport — Delhi IGI (VIDP) — one morning window, 61 training mornings. It forecasts the airport, not your airline's operations, and a fog probability is not a delay guarantee.</p>
+  </section>
+
+  <section class="panel" id="means-panel">
+    <div class="panel__head">
+      <h2>Which departure to book</h2>
+      <p>Four departures on the same morning. Where the model reaches that hour it answers for it; where it does not, the three Decembers in the archive answer.</p>
+    </div>
+    <div class="table" id="departures"></div>
+    <p class="fine" id="departures-note"></p>
   </section>
 
   <section class="panel" id="curve-panel">
     <div class="panel__head">
       <h2>Hour by hour</h2>
-      <p>Chance the visibility sits below 1,000 m <em>at that hour</em>. The band is the departure window the number above refers to.</p>
+      <p id="curve-lede">The chance the visibility sits below 1,000 m at each hour. The shaded band is the departure window the number at the top of the page refers to.</p>
     </div>
     <div class="chart" id="chart"></div>
     <p class="fine" id="curve-note"></p>
-  </section>
-
-  <section class="panel">
-    <div class="panel__head">
-      <h2>The decision, not the dashboard</h2>
-      <p>Four departures, the same morning. Where the model reaches, it answers; where it does not, the three Decembers in the archive answer.</p>
-    </div>
-    <div class="table" id="departures"></div>
   </section>
 
   <section class="panel">
@@ -84,24 +86,27 @@
     <p class="fine" id="outlook-note"></p>
   </section>
 
-  <section class="panel backtest">
+  <section class="panel backtest" id="works-panel">
     <div class="panel__head">
       <h2>Does it actually work?</h2>
-      <p>The held-out season and this one, side by side, misses included. Trained on December 2023 and 2024; December 2025 was never seen. Every number comes from <code>reports/backtest.json</code>.</p>
+      <p id="works-claim">Last December, the season the model never saw, it caught 17 of 19 foggy mornings and raised 4 false alarms. Both seasons are below, misses included.</p>
     </div>
     <div class="seasons" id="seasons"></div>
-    <div class="table" id="backtest-table"></div>
-    <div class="grid-2">
-      <div>
-        <h3>What got caught</h3>
-        <div id="severity" class="severity"></div>
+    <details class="scores">
+      <summary>The scores, if you want them</summary>
+      <div class="table" id="backtest-table"></div>
+      <div class="grid-2">
+        <div>
+          <h3>What got caught</h3>
+          <div id="severity" class="severity"></div>
+        </div>
+        <div>
+          <h3>Calibration</h3>
+          <div id="reliability" class="reliability"></div>
+        </div>
       </div>
-      <div>
-        <h3>Calibration</h3>
-        <div id="reliability" class="reliability"></div>
-      </div>
-    </div>
-    <p class="fine" id="backtest-note"></p>
+      <p class="fine" id="backtest-note"></p>
+    </details>
   </section>
 
   <section class="panel">

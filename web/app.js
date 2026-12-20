@@ -29,7 +29,9 @@ async function load() {
 function renderDecision(data) {
   const f = data.forecast;
   const p = f.morning.prob_fog;
-  $("#target-label").textContent = `${f.target.label} · ${f.target.window}`;
+  const station = f.station || {};
+  $("#target-label").textContent =
+    `${f.target.label} · ${station.city || "Delhi"} IGI (${station.icao || "VIDP"}) · ${f.target.window}`;
   $("#prob-num").textContent = pct(p);
   $("#prob-num").style.color = p >= 0.7 ? "var(--signal)" : "var(--fog)";
   $("#verdict").textContent = (f.health && f.health.state !== "fresh")
@@ -43,11 +45,11 @@ function renderDecision(data) {
     ? `observations through ${f.issue.label}`
     : f.issue.label;
   const issueKey = $("#fact-issue-k");
-  if (issueKey) issueKey.textContent = recomputed ? "Recomputed" : "Issued";
+  if (issueKey) issueKey.textContent = recomputed ? "Recomputed from" : "Forecast made";
   $("#fact-lead").textContent = `${f.issue.lead_hours_to_window} h before the window` +
     (f.issue.outside_envelope ? " (outside the validated range)" : "");
   $("#fact-lvp").textContent = f.morning.prob_lvp == null ? "—" :
-    `${pct(f.morning.prob_lvp)}% below 550 m`;
+    `${pct(f.morning.prob_lvp)}%`;
   const health = f.health || { state: "fresh", note: "" };
   const banner = $("#state-banner");
   const stamp = $("#prob-stamp");
@@ -60,53 +62,30 @@ function renderDecision(data) {
     stamp.textContent = `last issued ${f.issue.label}`;
   } else {
     $("#prob-num").classList.remove("is-old");
-    stamp.hidden = true;
+    stamp.hidden = !recomputed;
+    if (recomputed) {
+      // The daily issue lands at 16:00 IST; before that the page recomputes.
+      stamp.textContent = "recomputed now · not an issued forecast";
+    }
   }
 
   const c = f.current;
   $("#fact-now").textContent = c.vis_km == null ? "no recent report" :
-    `${c.vis_km} km vis · ${c.temp_c}°C / ${c.dew_c}°C · ${c.wind_kt} kt`;
+    `${c.vis_km} km · ${c.temp_c}°C / ${c.dew_c}°C · ${c.wind_kt} kt`;
   $("#live-line").textContent = c.age_minutes == null ? "live METAR" :
     `METAR ${c.label}`;
 
+  // The headline is fog at any point in the window; these are per departure.
   const dep = Object.fromEntries(f.departures.map((d) => [d.time, d]));
-  const morning = dep["06:00"];
-  const afternoon = dep["14:00"];
-  const box = $("#compare");
-  box.innerHTML = "";
-  [["06:00", morning], ["14:00", afternoon]].forEach(([time, d]) => {
-    if (!d) return;
-    const row = el("div", "compare__row" + (d.prob >= 0.45 ? " is-hot" : ""));
-    row.appendChild(el("span", "compare__time", time));
-    const bar = el("span", "compare__bar");
-    const fill = el("i");
-    fill.style.width = `${Math.max(2, Math.round((d.prob ?? 0) * 100))}%`;
-    bar.appendChild(fill);
-    row.appendChild(bar);
-    row.appendChild(el("span", "compare__val", pct(d.prob) + "%"));
-    box.appendChild(row);
-  });
-  const a = afternoon?.prob, m = morning?.prob;
-  const gap = (a != null && m != null) ? m - a : 0;
-  let note = "";
-  if (a != null && m != null) {
-    // the headline is fog at any point in the window; these two are per departure.
-    const lead = "The number above is fog at any point in the 04:00-10:00 window; these two are per departure. ";
-    if (gap >= 0.10) {
-      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. The fog that grounds the morning is usually gone by early afternoon.`;
-    } else if (gap <= -0.10) {
-      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. On this forecast the morning is the safer of the two.`;
-    } else {
-      note = lead + `${pct(m)}% at 06:00 against ${pct(a)}% at 14:00. Both are low on this forecast, and the difference is smaller than the model's own error bars; the ${a <= m ? "afternoon" : "morning"} is the safer of the two.`;
-    }
-  }
-  $("#compare-note").textContent = note;
-  const call = $("#compare-call");
-  if (call) {
-    if (a == null || m == null) call.textContent = "Book whichever, and watch the 16:00 update.";
-    else if (gap >= 0.10) call.textContent = "Book the afternoon.";
-    else if (gap <= -0.10) call.textContent = "Book the morning.";
-    else call.textContent = `Both are low. The ${a <= m ? "afternoon" : "morning"} is the safer of the two.`;
+  const m = dep["06:00"]?.prob;
+  const a = dep["14:00"]?.prob;
+  const plain = $("#answer-plain");
+  if (m != null && a != null) {
+    plain.textContent =
+      `Per departure on the same morning: 06:00 is at ${pct(m)}%, 14:00 at ${pct(a)}%. ` +
+      `The fog that grounds the morning is usually gone by early afternoon.`;
+  } else {
+    plain.textContent = "";
   }
 }
 
@@ -119,7 +98,12 @@ function renderChart(data) {
     host.appendChild(el("p", "fine", "No curve available for this issue."));
     return;
   }
-  const W = 1000, H = 320, L = 10, R = 10, T = 18, B = 62;
+  // The SVG scales to its container, so a 1000-wide viewBox on a 390 phone
+  // renders 9px labels at 3.5px. Draw at the width we actually have.
+  const hostW = host.clientWidth || 1000;
+  const narrow = hostW < 640;
+  const W = narrow ? 430 : 1000, H = narrow ? 300 : 320;
+  const L = 10, R = 10, T = 18, B = narrow ? 74 : 62;
   const iw = W - L - R, ih = H - T - B;
   const x = (i) => L + (curve.length === 1 ? 0 : (i / (curve.length - 1)) * iw);
   const y = (p) => T + ih - p * ih;
@@ -142,9 +126,9 @@ function renderChart(data) {
     svg.appendChild(rect);
     const t = document.createElementNS(ns, "text");
     t.setAttribute("x", x(winStart) + 6);
-    t.setAttribute("y", T + 14);
+    t.setAttribute("y", narrow ? T + ih - 10 : T + 14);
     t.setAttribute("class", "axis");
-    t.textContent = "DEPARTURE WINDOW";
+    t.textContent = narrow ? "04:00–10:00" : "YOUR DEPARTURE WINDOW · 04:00–10:00";
     svg.appendChild(t);
   }
 
@@ -205,7 +189,7 @@ function renderChart(data) {
     ref.setAttribute("opacity", ".75");
     svg.appendChild(ref);
     const rl = document.createElementNS(ns, "text");
-    rl.setAttribute("x", W - R); rl.setAttribute("y", yp - 8);
+    rl.setAttribute("x", W - R); rl.setAttribute("y", narrow ? yp + 16 : yp - 8);
     rl.setAttribute("text-anchor", "end");
     rl.setAttribute("class", "axis");
     rl.setAttribute("fill", "#E4572E");
@@ -225,7 +209,7 @@ function renderChart(data) {
     dot.setAttribute("r", 3.4); dot.setAttribute("fill", "#EDF0F1");
     svg.appendChild(dot);
     const tag = document.createElementNS(ns, "text");
-    tag.setAttribute("x", px); tag.setAttribute("y", py + 20);
+    tag.setAttribute("x", px); tag.setAttribute("y", narrow ? py - 12 : py + 20);
     tag.setAttribute("text-anchor", "middle");
     tag.setAttribute("class", "obs");
     tag.textContent = `worst hour ${peak.hour} · ${Math.round(peak.prob * 100)}%`;
@@ -257,6 +241,21 @@ function renderChart(data) {
   svg.appendChild(obsLabel);
 
   host.appendChild(svg);
+  chartData = data;
+
+  // One sentence that says what the shape means, computed from the curve.
+  const lede = $("#curve-lede");
+  if (lede && inWindow.length) {
+    const peak = inWindow.reduce((a, b) => (b.prob > a.prob ? b : a));
+    const after = curve.filter((c) => c.ts.slice(0, 10) === f.target.date
+      && Number(c.ts.slice(11, 13)) >= Number(peak.hour.slice(0, 2)));
+    const calm = after.find((c) => c.prob < 0.2);
+    lede.textContent =
+      `The chance the visibility sits below 1,000 m at each hour. It peaks at ${peak.hour} (${Math.round(peak.prob * 100)}%)` +
+      (calm ? ` and is back under 20% by ${calm.hour}. ` : ". ") +
+      `The shaded band is the 04:00–10:00 window the number at the top of the page refers to.`;
+  }
+
   const threshold = f.morning.threshold;
   $("#curve-note").textContent =
     `Dots mark hours at or above the flag threshold (${Math.round(threshold * 100)}%, chosen on training data). ` +
@@ -267,8 +266,7 @@ function renderDepartures(data) {
   const host = $("#departures");
   host.innerHTML = "";
   const head = el("div", "row row--head");
-  ["Departure", "Fog chance", "", "Source"];
-  ["Departure", "Fog chance", "", "Source"].forEach((t) => head.appendChild(el("span", null, t)));
+  ["Departure", "Fog chance", "", "How this was made"].forEach((t) => head.appendChild(el("span", null, t)));
   host.appendChild(head);
   data.forecast.departures.forEach((d) => {
     const row = el("div", "row");
@@ -279,9 +277,17 @@ function renderDepartures(data) {
     i.style.width = `${Math.max(2, pct(d.prob))}%`;
     meter.appendChild(i);
     row.appendChild(meter);
-    row.appendChild(el("span", "tag tag--model", d.source === "model" ? "hourly model" : "3-Decembers archive"));
+    row.appendChild(el("span", "tag tag--model",
+      d.source === "model" ? "model" : "December history"));
     host.appendChild(row);
   });
+  const note = $("#departures-note");
+  if (note) {
+    note.textContent =
+      "Model rows are this morning's forecast for that hour. December-history rows are the share of hours " +
+      "with fog at that time across the three Decembers in the archive (2023–25); the hourly model stops at the " +
+      "end of the departure window, so it has nothing to say about the afternoon.";
+  }
 }
 
 function renderOutlook(data) {
@@ -341,6 +347,15 @@ function renderSeasons(data) {
       n: live.n, fog: live.fog_mornings, pr: live.at_threshold, live: true,
       false_alarms: live.false_alarms || null,
     });
+  }
+  // Lead the section with the plain claim, taken from the same numbers.
+  const claim = $("#works-claim");
+  if (claim && held.pr) {
+    const fa = held.false_alarms ? held.false_alarms.length : null;
+    claim.textContent =
+      `Last December, the season the model never saw, it caught ${held.pr.tp} of ${held.pr.tp + held.pr.fn} foggy mornings` +
+      (fa != null ? ` and raised ${fa} false alarms` : "") +
+      `. Both seasons are below, misses included.`;
   }
   cards.forEach((c) => {
     const card = el("div", "season" + (c.live ? " is-live" : ""));
@@ -481,6 +496,15 @@ function guard(name, fn) {
     console.error("fogline: " + name + " failed", err);
   }
 }
+
+let chartData = null;
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (chartData) guard("chart", () => renderChart(chartData));
+  }, 200);
+});
 
 (async function init() {
   let data;
