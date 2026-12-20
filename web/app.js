@@ -36,7 +36,14 @@ function renderDecision(data) {
     ? "On the last issued forecast: " + f.morning.verdict.charAt(0).toLowerCase() + f.morning.verdict.slice(1)
     : f.morning.verdict;
 
-  $("#fact-issue").textContent = f.issue.label;
+  // A live recompute is not an issue. Saying "Issued 16:00" over a number the
+  // API just recomputed would claim a stored forecast that does not exist.
+  const recomputed = !f.published;
+  $("#fact-issue").textContent = recomputed
+    ? `observations through ${f.issue.label}`
+    : f.issue.label;
+  const issueKey = $("#fact-issue-k");
+  if (issueKey) issueKey.textContent = recomputed ? "Recomputed" : "Issued";
   $("#fact-lead").textContent = `${f.issue.lead_hours_to_window} h before the window` +
     (f.issue.outside_envelope ? " (outside the validated range)" : "");
   $("#fact-lvp").textContent = f.morning.prob_lvp == null ? "—" :
@@ -494,6 +501,9 @@ function guard(name, fn) {
   guard("backtest", () => renderBacktest(data));
   guard("why", () => renderWhy(data));
   guard("footer", () => {
-    $("#foot-src").textContent = `issued ${data.forecast.issue.label} · source ${data.forecast.source}`;
+    const f = data.forecast;
+    $("#foot-src").textContent = f.published
+      ? `issued ${f.issue.label} · source ${f.source}`
+      : `recomputed from observations through ${f.issue.label} · no stored issue`;
   });
 })();
