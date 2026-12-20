@@ -16,12 +16,10 @@ FILES = [
     ("web/index.html", "text/html; charset=utf-8"),
     ("web/styles.css", "text/css; charset=utf-8"),
     ("web/app.js", "application/javascript; charset=utf-8"),
-    # config.js is generated here, not copied: the repo copy is the local
-    # placeholder (empty apiBase) and would break the deployed page.
-    ("CONFIG", "application/javascript; charset=utf-8"),
+    ("web/config.js", "application/javascript; charset=utf-8"),
 ]
 STRAY = ["app (5).js"]
-API_BASE = "https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod"
+API_BASE = "https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod"  # guard only; config.js carries it
 
 
 def main() -> int:
@@ -35,11 +33,9 @@ def main() -> int:
     cf = session.client("cloudfront")
 
     for path, ctype in FILES:
-        if path == "CONFIG":
-            path = "web/config.js"
-            body = (f'window.FOGLINE_CONFIG = {{ apiBase: "{API_BASE}" }};\n').encode()
-        else:
-            body = open(path, "rb").read()
+        body = open(path, "rb").read()
+        if path == "web/config.js" and API_BASE.encode() not in body:
+            raise SystemExit("web/config.js does not carry the API base; refusing to deploy a page that cannot call the API")
         print(f"{'DRY ' if dry else ''}put {path} ({len(body)} bytes) as {ctype}")
         if not dry:
             s3.put_object(
