@@ -75,6 +75,36 @@ class PredictHandlerTests(unittest.TestCase):
         res = self.mod.handler({"rawPath": "/api/health"}, None)
         self.assertEqual(res["statusCode"], 200)
 
+    def test_health_reports_how_old_the_feed_is(self):
+        """A judge asking /api/health must learn whether the number is current."""
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(self.now)):
+            res = self.mod.handler({"rawPath": "/api/health"}, None)
+        body = json.loads(res["body"])
+        self.assertEqual(res["statusCode"], 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["feed"]["state"], "fresh")
+        self.assertIsInstance(body["feed"]["age_minutes"], int)
+        self.assertIn("last_observation", body["feed"])
+        self.assertIn("issued", body)
+
+    def test_health_says_so_when_the_observations_are_unreadable(self):
+        with mock.patch.object(self.mod, "_observations", side_effect=RuntimeError("table gone")):
+            res = self.mod.handler({"rawPath": "/api/health"}, None)
+        body = json.loads(res["body"])
+        self.assertEqual(res["statusCode"], 200)
+        self.assertFalse(body["ok"])
+        self.assertEqual(body["feed"]["state"], "unavailable")
+
+    def test_forecast_for_another_date_is_404_not_this_morning(self):
+        """One issue is published at a time; answering another date would be a lie."""
+        with mock.patch.object(self.mod, "_observations", return_value=synth_obs(self.now)), \
+             mock.patch.object(self.mod, "build_outlook", return_value=[]):
+            event = {"rawPath": "/api/forecast", "queryStringParameters": {"date": "2099-01-01"}}
+            res = self.mod.handler(event, None)
+        body = json.loads(res["body"])
+        self.assertEqual(res["statusCode"], 404)
+        self.assertIn("issued_for", body)
+
     def test_missing_observations_is_a_503_not_a_crash(self):
         with mock.patch.object(self.mod, "_observations", return_value=[]):
             res = self.mod.handler({"rawPath": "/api/forecast"}, None)
