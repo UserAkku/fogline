@@ -18,7 +18,8 @@
   --max:1160px;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar{width:0;height:0;display:none}
 body{
   margin:0;background:var(--ink);color:var(--fog);
   font-family:var(--sans);font-weight:300;font-size:16px;line-height:1.6;
