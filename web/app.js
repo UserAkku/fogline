@@ -440,7 +440,10 @@ function renderBacktest(data) {
     `December 2025: ${b.n} mornings, ${b.fog_mornings} with fog (${Math.round(b.base_rate * 100)}%). ` +
     `Brier ${b.model.brier}, skill ${b.model.brier_skill_vs_climatology >= 0 ? "+" : ""}${b.model.brier_skill_vs_climatology} over climatology, ` +
     `AUC ${b.model.auc} (95% CI ${ci[0]}–${ci[1]}). ` +
-    `Calibration dots: hollow = predicted, filled = observed, per probability bin.`;
+    `Calibration dots: hollow = predicted, filled = observed, per probability bin. ` +
+    `This table scores the hourly model head, which is what the baselines are compared against; ` +
+    `the number at the top of the page is the window probability derived from the hourly curve, ` +
+    `scored on the season cards above.`;
 }
 
 function renderWhy(data) {
