@@ -8,7 +8,7 @@ Repo: https://github.com/UserAkku/fogline · Live site: https://fogline.akhilesh
 
 ## 1. Idea and impact
 
-Delhi's December fog rarely cancels a flight. It delays it for six hours, in a queue you cannot see from the terminal, and the cost lands on a person who booked the 06:00 because it was cheapest. Every existing tool answers "what is the weather". None answers the question a traveller actually has at 16:00 the day before: **which of these two departures is less likely to be eaten?**
+Delhi's December fog rarely cancels a flight. It can delay it for six hours, in a queue you cannot see from the terminal, and the cost lands on a person who booked the 06:00 because it was cheapest. Weather apps answer "what is the weather". None answers the question a traveller actually has at 16:00 the day before: **which of these two departures is less likely to be eaten?**
 
 Fogline forecasts visibility at the airport for the next morning's 04:00–10:00 departure window, 12–18 hours ahead, and prints one recommendation: on the replay morning, 06:00 at 100% against 14:00 at 6%, book the afternoon.
 
