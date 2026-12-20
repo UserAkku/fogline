@@ -126,7 +126,7 @@ function renderChart(data) {
     svg.appendChild(rect);
     const t = document.createElementNS(ns, "text");
     t.setAttribute("x", x(winStart) + 6);
-    t.setAttribute("y", narrow ? T + ih - 10 : T + 14);
+    t.setAttribute("y", T + ih - 10);
     t.setAttribute("class", "axis");
     t.textContent = narrow ? "04:00–10:00" : "YOUR DEPARTURE WINDOW · 04:00–10:00";
     svg.appendChild(t);
