@@ -3,6 +3,7 @@
 **Will the fog eat your flight?** A 12–18 hour fog forecast for Delhi IGI (VIDP) that ends in a booking decision instead of a dashboard.
 
 Repo: https://github.com/UserAkku/fogline · Live site: https://fogline.akhileshkumar.in · Demo video (2:34, unlisted): https://youtu.be/I8PiLjLbomA
+Shorter walkthrough (1:42, unlisted, site only, no AWS panel): https://youtu.be/1pNjMtV5RFE
 
 ---
 
@@ -65,7 +66,7 @@ Design decisions worth naming: no purple gradients and no dashboard chrome; type
 
 ## 5. Demo video
 
-2 minutes 34 seconds, shot in one pass, narrated, shot list in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma, with the replay disclosed on screen for the whole opening shot, and the answer is legible at twelve seconds (the voice lands it at eighteen). It then proves the AWS path on the deployed stack: the live API response, the CloudWatch issue and request lines, and the DynamoDB item, all carrying the same model fingerprint. Those sixteen seconds are captured AWS output rendered over the recording, verbatim from `video/aws-panel.json`, not a continuous screen capture; the shot list in `DEMO.md` documents the method. The video was recorded before the leakage fix, so its backtest panel shows the pre-fix held-out Brier of 0.112; the site and the repo now show 0.114. It closes on the deployed site and the repo. The stale-feed state exists in the product and is described above, but it is not in this cut.
+2 minutes 34 seconds, shot in one pass, narrated, shot list in [`DEMO.md`](DEMO.md). It opens on the 6 AM versus 2 PM dilemma, with the replay disclosed on screen for the whole opening shot, and the answer is legible at twelve seconds (the voice lands it at eighteen). It then proves the AWS path on the deployed stack: the live API response, the CloudWatch issue and request lines, and the DynamoDB item, all carrying the same model fingerprint. Those sixteen seconds are captured AWS output rendered over the recording, verbatim from `video/aws-panel.json`, not a continuous screen capture; the shot list in `DEMO.md` documents the method. The video was recorded before the leakage fix, so its backtest panel shows the pre-fix held-out Brier of 0.112; the site and the repo now show 0.114. It closes on the deployed site and the repo. The stale-feed state exists in the product and is described above, but it is not in this cut. A second, shorter cut exists: 1 minute 42 seconds, unlisted, the deployed site only with the author's voiceover, recorded 20 December 2026 against the corrected build, so its backtest panel reads 0.114. It is a site walkthrough and not a substitute for the 2:34 cut above: it has no AWS panel and no replay disclosure. https://youtu.be/1pNjMtV5RFE
 
 ## AI coding tools used
 
@@ -82,3 +83,4 @@ Fog forecasting is not new; Delhi's fog has been modelled for decades. What is u
 One airport, one season, 61 training mornings. The label is visibility below 1,000 m from any cause, which in a Delhi December is nearly always radiation fog; advection and aerosol effects are not modelled directly. It forecasts the airport, not an airline's operations: fog probability is not a delay guarantee. The seven-morning outlook was validated on archived forecast inputs and is a planning aid, not a booking signal. Not affiliated with DIAL, IGI or any airline. The generated `data/samples.json` in the repository predates the last change to the dataset builder; the raw METAR archive and the builder are both committed, so `make train` regenerates it.
 
 MIT licensed. Data: Iowa Environmental Mesonet, Aviation Weather Center, Open-Meteo.
+
