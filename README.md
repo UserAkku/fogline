@@ -2,11 +2,45 @@
 
 **Will the fog eat your flight?**
 
+[![Licence](https://img.shields.io/badge/licence-MIT-111111?style=flat-square)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-41%20passing-111111?style=flat-square)](#run-it)
+[![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](http://fogline-web-916521377893-prod.s3-website.ap-south-1.amazonaws.com)
+[![Demo](https://img.shields.io/badge/demo-2%3A34%20on%20YouTube-111111?style=flat-square)](https://youtu.be/I8PiLjLbomA)
+
 Delhi's December fog does not cancel flights. It delays them for six hours, in a queue you cannot see from the terminal. Fogline forecasts the one thing a traveller can still change: which departure to book.
 
 It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IST** departure window at **IGI (VIDP)** — 12 to 18 hours ahead — from three Decembers of METAR history and a physics-informed model, and turns it into a decision rather than a dashboard.
 
-![Fogline](docs/screenshot.png)
+![Fogline, the deployed site](docs/readme-hero.png)
+
+*The deployed page, captured on 20 December 2026: one probability, the same route at two departures, and the sentence that decides between them. The small numbers are per departure; the large one is fog at any point in the window.*
+
+## What a judge can check in a minute
+
+| Claim | Number | Where to verify it |
+|---|---|---|
+| Held-out Brier, December 2025 (31 mornings the model never saw) | **0.114** | [`reports/backtest.json`](reports/backtest.json), `heads.fog_1000m.derived.test_2025.brier` |
+| Held-out AUC | **0.934** | same file, `.auc` |
+| Fogged mornings caught | **17 of 19** | same file, `.at_threshold.tp` and `.fog_mornings` |
+| False alarms on the held-out season | **4** | same file, `.at_threshold.fp` |
+| This season so far (17 mornings, misses included) | **0.2329 Brier, 0.771 AUC** | same file, `heads.fog_1000m.derived.holdout_2026` |
+| Unit tests | **41 passing** | `python3 -m unittest discover -s tests` |
+| The deployed API answers | [`/api/forecast`](https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast) | open it; the JSON carries the model fingerprint |
+| The demo | **2:34, unlisted** | https://youtu.be/I8PiLjLbomA |
+
+## What Winter Hacks asked for
+
+| Requirement | Where it is met | Evidence |
+|---|---|---|
+| A public repository | this repository, MIT licensed | [`LICENSE`](LICENSE) |
+| Built inside 17-20 December 2026 | 25 commits, first at 18 Dec 07:10 IST | [`/commits/main`](../../commits/main) |
+| Runs on AWS | SAM stack in `ap-south-1`: EventBridge, two Lambdas, DynamoDB, API Gateway, S3 | [`infra/template.yaml`](infra/template.yaml), the live API above |
+| AWS shown in the demo, not only named in the write-up | API response, CloudWatch lines and the DynamoDB item from 1:56 to 2:34 | https://youtu.be/I8PiLjLbomA?t=116 |
+| Demo video under three minutes, on YouTube | 2:34, unlisted | https://youtu.be/I8PiLjLbomA |
+| A write-up: problem, build, where AWS fits | `SUBMISSION.md` | [`SUBMISSION.md`](SUBMISSION.md) |
+| AI coding tools listed | Claude (Anthropic) as the coding agent, ChatGPT (GPT-6.3 Astra) for the review | [Built with AI coding tools](#built-with-ai-coding-tools) |
+| Third-party work credited, with a licence | every dependency, font and data source | [`THIRD_PARTY.md`](THIRD_PARTY.md) |
+
 
 ## The decision it makes
 
@@ -20,6 +54,10 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Does the model actually work? | A held-out backtest against three baselines, with confidence intervals, on the page |
 
 ## Does it work?
+
+![The backtest panel on the deployed page](docs/readme-backtest.png)
+
+*The held-out season and this one, side by side, on the deployed page. Every number is read from `reports/backtest.json` at render time.*
 
 Trained on **December 2023 + December 2024** (61 mornings). Tested on **December 2025** (31 mornings), a season the model never saw. Split by season, never random.
 
