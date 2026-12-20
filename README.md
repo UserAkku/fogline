@@ -7,7 +7,7 @@
 [![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](https://fogline.akhileshkumar.in)
 [![Demo](https://img.shields.io/badge/demo-2%3A34%20on%20YouTube-111111?style=flat-square)](https://youtu.be/I8PiLjLbomA)
 
-Delhi's December fog does not cancel flights. It delays them for six hours, in a queue you cannot see from the terminal. Fogline forecasts the one thing a traveller can still change: which departure to book.
+Delhi's December fog rarely cancels flights. It can delay them for six hours, in a queue you cannot see from the terminal. Fogline forecasts the one thing a traveller can still change: which departure to book.
 
 It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IST** departure window at **IGI (VIDP)** — 12 to 18 hours ahead — from three Decembers of METAR history and a physics-informed model, and turns it into a decision rather than a dashboard.
 
@@ -149,6 +149,8 @@ make train     # fetch METAR history, rebuild samples, train both models, render
 make serve     # http://127.0.0.1:8000
 make test      # unit tests
 ```
+
+`make test` runs 45 tests. Forty-one need nothing but Python; the four that cover the trainer need NumPy, which `make setup` installs. The Lambda handlers and everything they import run on the standard library alone.
 
 Requires Python 3.10+ and numpy (training only). No API keys: the METAR sources are public.
 
