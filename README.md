@@ -6,6 +6,7 @@
 [![Tests](https://img.shields.io/badge/tests-45%20passing-111111?style=flat-square)](#run-it)
 [![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](https://fogline.akhileshkumar.in)
 [![Demo](https://img.shields.io/badge/demo-2%3A34%20on%20YouTube-111111?style=flat-square)](https://youtu.be/I8PiLjLbomA)
+[![Short demo](https://img.shields.io/badge/short%20demo-1%3A42%20site%20only-111111?style=flat-square)](https://youtu.be/1pNjMtV5RFE)
 
 Delhi's December fog rarely cancels flights. It can delay them for six hours, in a queue you cannot see from the terminal. Fogline forecasts the one thing a traveller can still change: which departure to book.
 
@@ -27,6 +28,7 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Unit tests | **45 passing** | `python3 -m unittest discover -s tests` |
 | The deployed API answers | [`/api/forecast`](https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast) | open it; the JSON carries the model fingerprint |
 | The demo | **2:34, unlisted** | https://youtu.be/I8PiLjLbomA |
+| A shorter walkthrough, site only, no AWS panel | **1:42, unlisted** | https://youtu.be/1pNjMtV5RFE |
 
 ## What Winter Hacks asked for
 
@@ -195,3 +197,4 @@ Fog forecasting is not new and Delhi's fog has been modelled for decades. What i
 The code, the tests and the demo were written with **Claude (Anthropic)** used as the coding agent, directed by the author. **ChatGPT (GPT-6.3 Astra)** was used for an independent review of this submission against the event's judging criteria. No other AI coding tools were used. Every library, dataset and data source is listed above, and all of them are open or public.
 
 MIT licensed. Built for Winter Hacks 2026 (Bharat Builds Tour, AWS Builder Center).
+
