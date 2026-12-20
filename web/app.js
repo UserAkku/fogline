@@ -103,7 +103,7 @@ function renderChart(data) {
   const hostW = host.clientWidth || 1000;
   const narrow = hostW < 640;
   const W = narrow ? 430 : 1000, H = narrow ? 300 : 320;
-  const L = 10, R = 10, T = 18, B = narrow ? 74 : 62;
+  const L = narrow ? 30 : 46, R = 10, T = 18, B = narrow ? 74 : 62;
   const iw = W - L - R, ih = H - T - B;
   const x = (i) => L + (curve.length === 1 ? 0 : (i / (curve.length - 1)) * iw);
   const y = (p) => T + ih - p * ih;
@@ -139,7 +139,8 @@ function renderChart(data) {
     line.setAttribute("class", "grid");
     svg.appendChild(line);
     const lab = document.createElementNS(ns, "text");
-    lab.setAttribute("x", L); lab.setAttribute("y", y(g) - 6);
+    lab.setAttribute("x", L - 8); lab.setAttribute("y", y(g) - 6);
+    lab.setAttribute("text-anchor", "end");
     lab.setAttribute("class", "axis");
     lab.textContent = `${g * 100}%`;
     svg.appendChild(lab);
