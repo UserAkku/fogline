@@ -3,7 +3,7 @@
 **Will the fog eat your flight?**
 
 [![Licence](https://img.shields.io/badge/licence-MIT-111111?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-41%20passing-111111?style=flat-square)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-44%20passing-111111?style=flat-square)](#run-it)
 [![Live](https://img.shields.io/badge/live-deployed%20on%20AWS-111111?style=flat-square)](https://fogline.akhileshkumar.in)
 [![Demo](https://img.shields.io/badge/demo-2%3A34%20on%20YouTube-111111?style=flat-square)](https://youtu.be/I8PiLjLbomA)
 
@@ -24,7 +24,7 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Fogged mornings caught | **17 of 19** | same file, `.at_threshold.tp` and `.fog_mornings` |
 | False alarms on the held-out season | **4** | same file, `.at_threshold.fp` |
 | This season so far (17 mornings, misses included) | **0.2329 Brier, 0.771 AUC** | same file, `heads.fog_1000m.derived.holdout_2026` |
-| Unit tests | **41 passing** | `python3 -m unittest discover -s tests` |
+| Unit tests | **44 passing** | `python3 -m unittest discover -s tests` |
 | The deployed API answers | [`/api/forecast`](https://i8e3edofg8.execute-api.ap-south-1.amazonaws.com/prod/api/forecast) | open it; the JSON carries the model fingerprint |
 | The demo | **2:34, unlisted** | https://youtu.be/I8PiLjLbomA |
 
@@ -47,7 +47,7 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Question | Answer it gives |
 |---|---|
 | Will the morning be fogged in? | One probability, calibrated, with the operating threshold shown |
-| Which of two departures is safer? | 06:00 at 100% against 14:00 at 6% — "book the afternoon" |
+| Which of two departures is safer? | on the replay morning, 06:00 at 100% against 14:00 at 6% — "book the afternoon" |
 | When will it be worst? | An hourly curve from 18:00 to 12:00, with what the airport actually reported at each past hour |
 | Is next week bad? | Seven mornings from a second model, trained and validated on archived forecast inputs |
 | Why this number? | The four terms that moved it most, in plain language |

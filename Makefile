@@ -15,6 +15,7 @@ train: data       ## train the observation model and the outlook model
 	$(PY) scripts/train_outlook.py
 
 backtest: train   ## rebuild reports/ and the human-readable backtest page
+	$(PY) scripts/derive_window.py
 	$(PY) scripts/render_backtest.py
 
 serve:            ## local API + site on http://127.0.0.1:$(PORT)
