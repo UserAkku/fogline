@@ -95,8 +95,7 @@ function renderDecision(data) {
   const plain = $("#answer-plain");
   if (m != null && a != null) {
     plain.textContent =
-      `Per departure on the same morning: 06:00 is at ${pct(m)}%, 14:00 at ${pct(a)}%. ` +
-      `The fog that grounds the morning is usually gone by early afternoon.`;
+      `By 14:00 it is ${pct(a)}%. The fog that grounds the morning is usually gone by early afternoon.`;
   } else {
     plain.textContent = "";
   }
