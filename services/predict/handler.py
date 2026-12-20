@@ -132,6 +132,10 @@ def _forecast():
         # state and the render time are refreshed.
         out = dict(published)
         out["health"] = forecast["health"]
+        # "Now at the airport" is live state, not part of the issued number.
+        # Frozen at issue time it told a reader the airport was reporting
+        # 15:00 conditions while health said the feed was current at 19:00.
+        out["current"] = forecast.get("current", out.get("current"))
         out["generated_at"] = forecast["generated_at"]
         out["source"] = "aws (published issue)"
         out["published"] = {"issued_at": published.get("issue", {}).get("ts"),
