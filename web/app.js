@@ -50,6 +50,15 @@ function renderDecision(data) {
     (f.issue.outside_envelope ? " (outside the validated range)" : "");
   $("#fact-lvp").textContent = f.morning.prob_lvp == null ? "—" :
     `${pct(f.morning.prob_lvp)}%`;
+  // Booking advice is only safe on a fresh forecast inside the validated range.
+  const usable = (!f.health || f.health.state === "fresh") && !f.issue.outside_envelope;
+  const advice = $("#answer-plain");
+  const booked = $("#answer-booked");
+  if (!usable) {
+    if (advice) advice.textContent = "";
+    if (booked) booked.hidden = true;
+  }
+
   const health = f.health || { state: "fresh", note: "" };
   const banner = $("#state-banner");
   const stamp = $("#prob-stamp");
@@ -68,6 +77,10 @@ function renderDecision(data) {
       stamp.textContent = "recomputed now · not an issued forecast";
     }
   }
+
+  const dep06 = (f.departures || []).find((d) => d.time === "06:00");
+  const whatDep = $("#what-dep");
+  if (whatDep) whatDep.textContent = dep06 && dep06.prob != null ? pct(dep06.prob) + "%" : "—";
 
   const c = f.current;
   $("#fact-now").textContent = c.vis_km == null ? "no recent report" :
@@ -169,35 +182,6 @@ function renderChart(data) {
   lp.setAttribute("stroke", "#EDF0F1"); lp.setAttribute("stroke-width", "1.6");
   svg.appendChild(lp);
 
-  curve.forEach((c, i) => {
-    if (c.prob >= 0.62) {
-      const dot = document.createElementNS(ns, "circle");
-      dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(c.prob));
-      dot.setAttribute("r", 2.4); dot.setAttribute("fill", "#E4572E");
-      svg.appendChild(dot);
-    }
-  });
-
-  // the headline number, drawn where it belongs
-  if (f.morning.prob_fog != null) {
-    const yp = y(f.morning.prob_fog);
-    const ref = document.createElementNS(ns, "line");
-    ref.setAttribute("x1", L); ref.setAttribute("x2", W - R);
-    ref.setAttribute("y1", yp); ref.setAttribute("y2", yp);
-    ref.setAttribute("stroke", "#E4572E");
-    ref.setAttribute("stroke-width", "1");
-    ref.setAttribute("stroke-dasharray", "2 5");
-    ref.setAttribute("opacity", ".75");
-    svg.appendChild(ref);
-    const rl = document.createElementNS(ns, "text");
-    rl.setAttribute("x", W - R); rl.setAttribute("y", narrow ? yp + 16 : yp - 8);
-    rl.setAttribute("text-anchor", "end");
-    rl.setAttribute("class", "axis");
-    rl.setAttribute("fill", "#E4572E");
-    rl.textContent = `${Math.round(f.morning.prob_fog * 100)}% — fog at any point in the window`;
-    svg.appendChild(rl);
-  }
-
   // the worst single hour, so the headline and the curve cannot read as a contradiction
   const inWindow = curve.filter((c) => c.ts.slice(0, 10) === f.target.date
     && Number(c.ts.slice(11, 13)) >= 4 && Number(c.ts.slice(11, 13)) < 10);
@@ -254,12 +238,13 @@ function renderChart(data) {
     lede.textContent =
       `The chance the visibility sits below 1,000 m at each hour. It peaks at ${peak.hour} (${Math.round(peak.prob * 100)}%)` +
       (calm ? ` and is back under 20% by ${calm.hour}. ` : ". ") +
-      `The shaded band is the 04:00–10:00 window the number at the top of the page refers to.`;
+      `The ${pct(f.morning.prob_fog)}% at the top of the page is the chance of fog at any point in the shaded ` +
+      `04:00–10:00 window, not at its peak hour.`;
   }
 
   const threshold = f.morning.threshold;
   $("#curve-note").textContent =
-    `Dots mark hours at or above the flag threshold (${Math.round(threshold * 100)}%, chosen on training data). ` +
+    `The flag threshold used in the backtest is ${Math.round(threshold * 100)}%, chosen on training data. ` +
     `Forecast issued ${f.issue.label}.`;
 }
 
