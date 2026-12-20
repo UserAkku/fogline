@@ -14,12 +14,13 @@ import os
 import logging
 
 from core.fingerprint import model_version as _fingerprint
-from core.forecast import build_forecast, load_bundle, load_climatology
+from core.forecast import build_forecast, data_health, load_bundle, load_climatology, pick_target
 from core.ingest import ist_now
 from core.outlook import build_outlook
 from core.store import DynamoObservations
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STATION_ICAO = os.environ.get("STATION", "VIDP")
 _bundle = None
 
 logger = logging.getLogger("fogline")
@@ -173,6 +174,15 @@ def handler(event, context):  # noqa: ARG001
             forecast = _forecast()
         except Exception as exc:  # noqa: BLE001
             return _json(503, {"error": str(exc)})
+        asked = (event.get("queryStringParameters") or {}).get("date")
+        if asked and asked != forecast["target"]["date"]:
+            # One issue is published at a time. Answering a request for another
+            # morning with this morning's number would be a quiet lie.
+            return _json(404, {
+                "error": f"no issued forecast for {asked}",
+                "issued_for": forecast["target"]["date"],
+                "note": "Fogline publishes one forecast at 16:00 IST each day, for the next morning.",
+            })
         outlook = []
         try:
             outlook = build_outlook(_model(), days=7)
@@ -198,7 +208,36 @@ def handler(event, context):  # noqa: ARG001
         with open(os.path.join(ROOT, "reports", "backtest.json"), encoding="utf-8") as fh:
             return _json(200, json.load(fh))
     if route == "/api/health":
-        return _json(200, {"ok": True, "time": dt.datetime.now(dt.timezone.utc).isoformat()})
+        now = ist_now()
+        payload = {
+            "ok": True,
+            "time": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "model_version": model_version(),
+        }
+        try:
+            obs = _observations()
+            latest = obs[-1] if obs else None
+            payload["feed"] = data_health(latest, now, "")
+            payload["observations"] = len(obs)
+        except Exception as exc:  # noqa: BLE001
+            payload["ok"] = False
+            payload["feed"] = {"state": "unavailable", "note": f"observations unreadable: {exc}"}
+        try:
+            target = pick_target(now)
+            published = _published({"station": {"icao": STATION_ICAO},
+                                    "target": {"date": target.isoformat()}})
+            if published:
+                payload["issued"] = {
+                    "target_date": published.get("target", {}).get("date"),
+                    "issued_at": published.get("issue", {}).get("ts"),
+                    "prob_fog": published.get("morning", {}).get("prob_fog"),
+                }
+            else:
+                payload["issued"] = None
+        except Exception as exc:  # noqa: BLE001
+            payload["issued"] = None
+            payload["issue_error"] = str(exc)
+        return _json(200, payload)
 
     if route not in (None, ""):
         # An HTTP request we do not serve: say so instead of issuing a forecast.
