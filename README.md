@@ -33,7 +33,7 @@ It issues a probability at **16:00 IST** for the next morning's **04:00-10:00 IS
 | Requirement | Where it is met | Evidence |
 |---|---|---|
 | A public repository | this repository, MIT licensed | [`LICENSE`](LICENSE) |
-| Built inside 17-20 December 2026 | 25 commits, first at 18 Dec 07:10 IST | [`/commits/main`](../../commits/main) |
+| Built inside 17-20 December 2026 | every commit dated 18-20 December, the first at 18 Dec 07:10 IST | [`/commits/main`](../../commits/main) |
 | Runs on AWS | SAM stack in `ap-south-1`: EventBridge, two Lambdas, DynamoDB, API Gateway, S3 | [`infra/template.yaml`](infra/template.yaml), the live API above |
 | AWS shown in the demo, not only named in the write-up | API response, CloudWatch lines and the DynamoDB item from 1:56 to 2:34 | https://youtu.be/I8PiLjLbomA?t=116 |
 | Demo video under three minutes, on YouTube | 2:34, unlisted | https://youtu.be/I8PiLjLbomA |
