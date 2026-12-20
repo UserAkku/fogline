@@ -2,6 +2,10 @@
 
 The recorded video is `fogline-demo-final.mp4`, 2:34, one pass, narrated. This file describes that cut, so a re-record reproduces it instead of inventing a new one.
 
+A second, shorter cut exists: **1:42, unlisted, site only**. It is a screen walkthrough of the deployed page with the author's own voiceover, recorded 20 December 2026 against the corrected build, and it carries no AWS panel and no replay disclosure. The 2:34 cut described below remains the full record.
+
+https://youtu.be/1pNjMtV5RFE
+
 **Hard rules from the event:** the video has to show someone *using* the product and has to show AWS doing the work. So the AWS beat is on screen with real output, not a slide naming services.
 
 Two sources, and the video says which is which on screen:
@@ -100,3 +104,4 @@ The three blocks carry the same `model_version`, so the log line, the response a
 ## What this cut does not contain
 
 The stale-feed beat (feed down, banner, dimmed number, recovery) was in an earlier shot list and is not in this cut: there is no narration line for it. If it goes back in, it needs its own line and a re-record, and it belongs after the deployed-site beat so the viewer has already seen the number working normally.
+
